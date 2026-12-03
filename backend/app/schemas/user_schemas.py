@@ -31,7 +31,7 @@ class UserUpdate(UserBase):
         return values
     
 class UserResponse(UserBase):
-    id: uuid.UUID = Field(..., example=uuid.uuid4())
+    id: uuid.UUID = Field(..., validation_alias="uuid", example=uuid.uuid4())
     email: EmailStr = Field(..., example="john.doe@example.com")
     first_name: Optional[str] = Field(None, min_length=3, pattern=r'^[\w-]+$', example="John")    
     last_name: Optional[str] = Field(None, min_length=3, pattern=r'^[\w-]+$', example="Doe")    

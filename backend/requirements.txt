@@ -9,5 +9,7 @@ alembic
 python-jose
 passlib
 bcrypt
+email-validator
+python-multipart
 python-dotenv
 colorama
