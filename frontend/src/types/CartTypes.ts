@@ -1,41 +1,21 @@
-import React, {
-  createContext,
-  useState,
-  useContext,
-  Dispatch,
-  SetStateAction,
-} from "react";
-import { Product } from "./types";
+import { Dispatch, SetStateAction } from "react";
 
-// Define the type for the cart
+// Mirrors CartItemBase returned by the cart API
 export interface ICartItem {
-  product: Product;
-  quantity: number;
+  id: number;
+  product_id: number;
+  slug: string;
+  product_name: string;
+  image_url: string | null;
+  size_id: number;
   size: string;
-  color: string;
+  quantity: number;
+  price: number;
+  line_total: number;
+  stock_quantity: number;
 }
 
-// Define the type for the context state
 export interface ICartContext {
   cart: ICartItem[];
   setCart: Dispatch<SetStateAction<ICartItem[]>>;
-}
-
-export class CartItem implements ICartItem {
-  product: Product;
-  quantity: number;
-  size: string;
-  color: string;
-
-  constructor(
-    product: Product,
-    quantity: number,
-    size: string,
-    color: string
-  ) {
-    this.product = product;
-    this.quantity = quantity;
-    this.size = size;
-    this.color = color;
-  }
 }

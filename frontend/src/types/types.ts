@@ -1,33 +1,55 @@
+export interface IProductSize {
+  size_id: number;
+  size: string;
+  stock_quantity: number;
+}
+
 export interface IProduct {
-  product_id: string;
+  id: number;
+  slug: string;
   product_type: string;
   product_name: string;
   price: number;
-  sale_price: number;
+  sale_price: number | null;
   blurb: string;
-  stock_quantity: number;
+  description?: string;
   image_url: string;
+  sizes?: IProductSize[];
 }
 
 export class Product implements IProduct {
-  product_id: string;
+  id: number;
+  slug: string;
   product_type: string;
   product_name: string;
-  sale_price: number;
+  sale_price: number | null;
   price: number;
   blurb: string;
-  stock_quantity: number;
+  description?: string;
   image_url: string;
+  sizes: IProductSize[];
 
   constructor(product: IProduct) {
-    this.product_id = product.product_id;
+    this.id = product.id;
+    this.slug = product.slug;
     this.product_type = product.product_type;
     this.product_name = product.product_name;
     this.price = product.price;
     this.sale_price = product.sale_price;
     this.blurb = product.blurb;
-    this.stock_quantity = product.stock_quantity;
+    this.description = product.description;
     this.image_url = product.image_url;
+    // The list endpoint omits sizes, so default to an empty array
+    this.sizes = product.sizes ?? [];
+  }
+
+  /** Price the customer actually pays, preferring the sale price. */
+  get effectivePrice(): number {
+    return this.sale_price ?? this.price;
+  }
+
+  get inStock(): boolean {
+    return this.sizes.some((s) => s.stock_quantity > 0);
   }
 }
 
