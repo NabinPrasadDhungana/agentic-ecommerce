@@ -5,23 +5,23 @@ export default function MainNav() {
   const navLinks = [
     {
       label: "New Arrivals",
-      href: "/new-arrivals",
+      href: "/products?sort=new",
     },
     {
       label: "Tops",
-      href: "/tops",
+      href: "/products?category=Tops",
     },
     {
       label: "Bottoms",
-      href: "/bottoms",
+      href: "/products?category=Bottoms",
     },
     {
       label: "Shoes",
-      href: "/shoes",
+      href: "/products?type=Footwear",
     },
     {
       label: "Sale",
-      href: "/sale",
+      href: "/products?sale=true",
     },
   ];
   return (
