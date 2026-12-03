@@ -1,22 +1,26 @@
 import React, { useState } from "react";
 import { Typography, TextField, Button, Box, Container } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import { BACKEND_URL } from "../../constants";
 import AuthPage from "./AuthPage";
-import qs from "qs";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   //@ts-ignore
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     try {
       const credentials = new URLSearchParams();
       credentials.append("username", email);
       credentials.append("password", password);
 
-      const response = await fetch("/token", {
+      const response = await fetch(`${BACKEND_URL}/token`, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: credentials,
@@ -28,11 +32,10 @@ export default function Login() {
 
       const data = await response.json();
       localStorage.setItem("accessToken", data.access_token);
-      // Handle successful login
-      console.log("Login successful", data);
+      navigate("/products");
     } catch (error) {
-      // Handle login error
       console.error("Login error", error);
+      setError("Incorrect email or password");
     }
   };
 
@@ -50,6 +53,11 @@ export default function Login() {
           <Typography component="h1" variant="h5">
             Login
           </Typography>
+          {error && (
+            <Typography color="error" sx={{ mt: 1 }}>
+              {error}
+            </Typography>
+          )}
           <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1 }}>
             <TextField
               margin="normal"
