@@ -1,91 +1,190 @@
-import React, { useEffect, useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
+import DeleteIcon from "@mui/icons-material/Delete";
+import AddIcon from "@mui/icons-material/Add";
+import RemoveIcon from "@mui/icons-material/Remove";
+import { Typography, Box, Button, IconButton, Divider, Alert } from "@mui/material";
+
 import SideDrawer from "../modal/SideDrawer/SideDrawer";
-import { Typography, Box, Button } from "@mui/material";
-import Divider from "@mui/material/Divider";
 import { resolveImageUrl } from "../../../constants";
 import { CartContext } from "../../../App";
+import {
+  getCart,
+  updateCartItem,
+  removeCartItem,
+  checkout,
+  CartError,
+  ICheckoutResult,
+} from "../../../services/Cart";
 
-import DeleteIcon from "@mui/icons-material/Delete";
+const TAX_RATE = 0.07;
+
 export default function Cart() {
   const [open, setOpen] = useState(false);
   const { cart, setCart } = useContext(CartContext);
-  const [subTotal, setSubTotal] = useState<Number>(0);
-  const [tax, setTax] = useState<Number>(0);
-  const [total, setTotal] = useState<Number>(0);
-  useEffect(() => {
-    const newSubTotal = cart.reduce((accumulator, cartItem) => {
-      const price = cartItem.product.sale_price || cartItem.product.price;
-      return accumulator + price * cartItem.quantity;
-    }, 0);
-    setSubTotal(newSubTotal);
-    console.log(total);
-  }, [cart]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [order, setOrder] = useState<ICheckoutResult | null>(null);
 
+  // Refresh from the server whenever the drawer opens
   useEffect(() => {
-    setTax(0.07 * Number(subTotal));
-  }, [subTotal]);
+    if (!open) return;
+    getCart()
+      .then(setCart)
+      .catch(() => {});
+  }, [open, setCart]);
 
-  useEffect(() => {
-    setTotal(Number(tax) + Number(subTotal));
-  }, [tax]);
+  const subtotal = cart.reduce((sum, item) => sum + item.line_total, 0);
+  const tax = subtotal * TAX_RATE;
+  const total = subtotal + tax;
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  async function changeQuantity(itemId: number, quantity: number) {
+    setError("");
+    try {
+      setCart(await updateCartItem(itemId, quantity));
+    } catch (err) {
+      setError(err instanceof CartError ? err.message : "Could not update quantity");
+    }
+  }
+
+  async function removeItem(itemId: number) {
+    setError("");
+    try {
+      setCart(await removeCartItem(itemId));
+    } catch (err) {
+      setError(err instanceof CartError ? err.message : "Could not remove item");
+    }
+  }
+
+  async function handleCheckout() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await checkout();
+      setOrder(result);
+      setCart([]);
+    } catch (err) {
+      setError(err instanceof CartError ? err.message : "Checkout failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <button
-        className="hover:opacity-70"
+        className="hover:opacity-70 relative"
+        aria-label={`Cart, ${itemCount} items`}
         onClick={() => {
           setOpen(!open);
+          setOrder(null);
+          setError("");
         }}
       >
         <ShoppingBagOutlinedIcon />
+        {itemCount > 0 && (
+          <span className="absolute -top-2 -right-2 rounded-full bg-red-600 text-white text-xs px-1.5">
+            {itemCount}
+          </span>
+        )}
       </button>
+
       <SideDrawer open={open} setOpen={setOpen} title="Your Cart">
-        {cart.map((cartItem, i) => (
-          <div className="border p-2 flex items-center gap-2">
-            <aside>
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
+
+        {order ? (
+          <Alert severity="success" sx={{ mb: 2 }}>
+            Order #{order.order_id} placed — {order.item_count} item(s), ${order.total.toFixed(2)}
+          </Alert>
+        ) : cart.length === 0 ? (
+          <Typography color="text.secondary">Your cart is empty.</Typography>
+        ) : (
+          cart.map((item) => (
+            <div key={item.id} className="border p-2 flex items-center gap-2 mb-2">
               <figure>
                 <img
-                  width={100}
-                  src={resolveImageUrl(cartItem.product.image_url)}
+                  width={80}
+                  src={resolveImageUrl(item.image_url)}
+                  alt={item.product_name}
                 />
               </figure>
-            </aside>
-            <div>
-              <Typography>{cartItem.product.product_name}</Typography>
-              <Typography color={"gray"}>
-                {cartItem.color} | {cartItem.size}
-              </Typography>
-              <Typography fontWeight={600} fontSize={14}>
-                Qty: {cartItem.quantity}
-              </Typography>
-              <Typography fontWeight={600} fontSize={14}>
-                $
-                {cartItem.product.sale_price
-                  ? cartItem.product.sale_price
-                  : cartItem.product.price}
-              </Typography>
+              <div className="flex-1">
+                <Typography>{item.product_name}</Typography>
+                <Typography color={"gray"}>Size {item.size}</Typography>
+                <Typography fontWeight={600} fontSize={14}>
+                  ${item.price.toFixed(2)} each
+                </Typography>
+                <div className="flex items-center gap-1 mt-1">
+                  <IconButton
+                    size="small"
+                    aria-label={`Decrease quantity of ${item.product_name}`}
+                    onClick={() => changeQuantity(item.id, item.quantity - 1)}
+                  >
+                    <RemoveIcon fontSize="small" />
+                  </IconButton>
+                  <Typography sx={{ minWidth: 24, textAlign: "center" }}>
+                    {item.quantity}
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    aria-label={`Increase quantity of ${item.product_name}`}
+                    disabled={item.quantity >= item.stock_quantity}
+                    onClick={() => changeQuantity(item.id, item.quantity + 1)}
+                  >
+                    <AddIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton
+                    size="small"
+                    aria-label={`Remove ${item.product_name}`}
+                    onClick={() => removeItem(item.id)}
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </div>
+                {item.quantity >= item.stock_quantity && (
+                  <Typography variant="caption" color="text.secondary">
+                    Max stock reached
+                  </Typography>
+                )}
+              </div>
+              <Typography fontWeight={600}>${item.line_total.toFixed(2)}</Typography>
             </div>
-          </div>
-        ))}
-        <Box
-          sx={{
-            padding: 4,
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            width: "100%",
-          }}
-        >
-          <Box>
-            <Typography variant="h6">
-              Subtotal: ${subTotal.toFixed(2)}{" "}
-            </Typography>
-            <Typography>Tax: ${tax.toFixed(2)} </Typography>
-            <Typography variant="h5">Total: ${total.toFixed(2)} </Typography>
+          ))
+        )}
+
+        {!order && cart.length > 0 && (
+          <Box
+            sx={{
+              padding: 4,
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              width: "100%",
+              bgcolor: "background.paper",
+            }}
+          >
+            <Typography>Subtotal: ${subtotal.toFixed(2)}</Typography>
+            <Typography>Tax: ${tax.toFixed(2)}</Typography>
+            <Typography variant="h5">Total: ${total.toFixed(2)}</Typography>
+            <Divider sx={{ my: 1 }} />
+            <Button variant="contained" fullWidth disabled={busy} onClick={handleCheckout}>
+              {busy ? "Placing order…" : "Checkout"}
+            </Button>
           </Box>
-          <Divider />
-          <Button>Checkout</Button>
-        </Box>
+        )}
+
+        {order && (
+          <Box sx={{ padding: 4, position: "absolute", bottom: 0, left: 0, width: "100%" }}>
+            <Button variant="outlined" fullWidth onClick={() => setOrder(null)}>
+              Continue shopping
+            </Button>
+          </Box>
+        )}
       </SideDrawer>
     </>
   );

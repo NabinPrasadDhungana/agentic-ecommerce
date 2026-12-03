@@ -1,4 +1,4 @@
-import React, { useState, createContext } from "react";
+import React, { useState, useEffect, createContext } from "react";
 import logo from "./logo.svg";
 import "./App.css";
 
@@ -11,6 +11,7 @@ import ProductPage from "./pages/product/ProductPage";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import { ICartContext, ICartItem } from './types/CartTypes';
+import { getCart } from "./services/Cart";
 
 export const CartContext = createContext<ICartContext>({
   cart: [],
@@ -19,6 +20,16 @@ export const CartContext = createContext<ICartContext>({
 
 function App() {
   const [cart, setCart] = useState<ICartItem[]>([]);
+
+  // Hydrate the cart from the server so it survives a refresh
+  useEffect(() => {
+    if (!localStorage.getItem("accessToken")) return;
+    getCart()
+      .then(setCart)
+      .catch(() => {
+        /* not logged in or unreachable — leave the cart empty */
+      });
+  }, []);
   return (
     <div className="App">
       <CartContext.Provider value={{cart, setCart}}>
