@@ -12,9 +12,15 @@ from app.services.user_service import UserServices
 product_router = APIRouter()
 
 @product_router.get("/products")
-def read_products(page: int = 0, limit: int = 10):
-    # Convert products_db to a list of Product models
-    return Product_Service.get_products(page, limit)
+def read_products(
+    page: int = 0,
+    limit: int = 10,
+    category: str = None,
+    type: str = None,
+    sale: bool = False,
+    sort: str = None,
+):
+    return Product_Service.get_products(page, limit, category, type, sale, sort)
 
 @product_router.get("/products/{product_slug}", response_model=ProductResponse)
 def read_product(product_slug: str):
