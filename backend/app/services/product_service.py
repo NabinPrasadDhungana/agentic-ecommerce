@@ -39,13 +39,30 @@ class Product_Service():
         return map_product_to_response(db_product).dict()
 
     # Get a list of all products
-    def get_products(page: int = 0, limit: int = 10 ) -> List[Dict]:
+    def get_products(
+        page: int = 0,
+        limit: int = 10,
+        category: str = None,
+        type: str = None,
+        sale: bool = False,
+        sort: str = None,
+    ) -> List[Dict]:
         try:
             # This session lives for the whole process; drop cached ORM objects
             # so stock changed by a checkout is never served stale.
             db.expire_all()
             limit = max(limit, 1)
-            products = db.query(Product).offset(page * limit).limit(limit).all()
+            query = db.query(Product)
+            if category:
+                query = query.join(Product.categories).filter(Category.name == category)
+            if type:
+                query = query.filter(Product.product_type == type)
+            if sale:
+                query = query.filter(Product.sale_price.isnot(None))
+            if sort == "new":
+                # Newest first; id order matches insertion order
+                query = query.order_by(Product.id.desc())
+            products = query.offset(page * limit).limit(limit).all()
             return products
         except Exception as e:
             db.rollback()
