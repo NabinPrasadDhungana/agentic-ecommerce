@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routers.product_router import product_router
 from app.routers.cart_router import cart_router
 from app.routers.support_router import support_router
+from app.routers.auth_router import router as auth_router
 
 from app.db import create_tables
 from app.models.sqlalchemy import *
@@ -44,6 +45,7 @@ app.add_middleware(
 app.include_router(product_router)
 app.include_router(cart_router)
 app.include_router(support_router)
+app.include_router(auth_router)
 add_pagination(app)
 
 create_tables()

@@ -6,6 +6,7 @@ import {
   Box,
   Container,
 } from "@mui/material";
+import { useNavigate } from "react-router-dom";
 import { BACKEND_URL } from "../../constants";
 import AuthPage from "./AuthPage";
 
@@ -13,39 +14,57 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   //@ts-ignore
   const handleSubmit = async (e) => {
     e.preventDefault();
-  
+    setError("");
+
     if (password !== confirmPassword) {
-      // Handle password mismatch error
-      console.error('Passwords do not match');
+      setError("Passwords do not match");
       return;
     }
-  
+
     try {
       const userData = {
         email,
         password,
       };
-  
+
       const response = await fetch(`${BACKEND_URL}/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(userData),
       });
-  
+
       if (!response.ok) {
-        throw new Error('Registration failed');
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.detail || "Registration failed");
       }
-  
-      const data = await response.json();
-      // Handle successful registration
-      console.log('Registration successful', data);
-    } catch (error) {
-      // Handle registration error
+
+      // Auto-login with the account we just created
+      const credentials = new URLSearchParams();
+      credentials.append("username", email);
+      credentials.append("password", password);
+
+      const tokenResponse = await fetch(`${BACKEND_URL}/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: credentials,
+      });
+
+      if (!tokenResponse.ok) {
+        throw new Error("Account created, but login failed");
+      }
+
+      const data = await tokenResponse.json();
+      localStorage.setItem("accessToken", data.access_token);
+      navigate("/products");
+    } catch (error: any) {
       console.error('Registration error', error);
+      setError(error?.message || "Registration failed");
     }
   };
 
@@ -63,6 +82,11 @@ export default function Register() {
           <Typography component="h1" variant="h5">
             Register
           </Typography>
+          {error && (
+            <Typography color="error" sx={{ mt: 1 }}>
+              {error}
+            </Typography>
+          )}
           <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1 }}>
             <TextField
               margin="normal"

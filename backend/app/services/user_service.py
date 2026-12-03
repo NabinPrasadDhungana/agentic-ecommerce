@@ -1,12 +1,16 @@
 from datetime import datetime, timedelta
 from typing import Optional
+import secrets
+
 from fastapi import HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
 
+from app.db import get_db_session
 from app.models.sqlalchemy import User
-from app.schemas.user_schemas import UserCreate, UserResponse, LoginRequest  # Import the necessary schemas
+from app.schemas.user_schemas import UserCreate, UserResponse, LoginRequest
 
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -15,44 +19,59 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
+db: Session = get_db_session()
+
+
 class UserServices:
     @staticmethod
-    async def register(user_data: UserCreate) -> UserResponse:
-        existing_user = await User.find_one({"email": user_data.email})
+    def register(user_data: UserCreate) -> UserResponse:
+        existing_user = db.query(User).filter(User.email == user_data.email).first()
         if existing_user:
             raise ValueError("Email already registered")
 
-        hashed_password = pwd_context.hash(user_data.password)
-        user_obj = User(email=user_data.email, hashed_password=hashed_password)
-        await user_obj.insert()
-        return UserResponse.from_orm(user_obj)  
+        user_obj = User(
+            email=user_data.email,
+            first_name=user_data.first_name,
+            last_name=user_data.last_name,
+            hashed_password=pwd_context.hash(user_data.password),
+            salt=secrets.token_hex(16),
+            is_active=True,
+            email_verified=False,
+        )
+        db.add(user_obj)
+        db.commit()
+        db.refresh(user_obj)
+        return UserResponse.model_validate(user_obj)
 
     @staticmethod
-    async def authenticate(login_request: LoginRequest) -> Optional[UserResponse]:
-        user = await User.find_one({"email": login_request.email})
-        if not user or not pwd_context.verify(login_request.password, user.hashed_password):
+    def authenticate(login_request: LoginRequest) -> Optional[UserResponse]:
+        user = (
+            db.query(User).filter(User.email == login_request.email).first()
+        )
+        if not user or not pwd_context.verify(
+            login_request.password, user.hashed_password
+        ):
             return None
-        return UserResponse.from_orm(user)
+        return UserResponse.model_validate(user)
 
     @staticmethod
     def create_access_token(user_id: str, expires_delta: timedelta) -> str:
         data = {"sub": user_id}
         expire = datetime.utcnow() + expires_delta
         data.update({"exp": expire})
-        encoded_jwt = jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
-        return encoded_jwt
+        return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
 
     @staticmethod
-    async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
+    def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            user_id = payload.get("sub")
-            if user_id is None:
+            user_uuid = payload.get("sub")
+            if user_uuid is None:
                 raise HTTPException(status_code=401, detail="Invalid token")
         except JWTError:
             raise HTTPException(status_code=401, detail="Invalid token")
 
-        user = await User.find_one({"_id": user_id})
+        user = db.query(User).filter(User.uuid == user_uuid).first()
         if user is None:
             raise HTTPException(status_code=401, detail="Invalid token")
-        return UserResponse.from_orm(user)
+        return UserResponse.model_validate(user)
