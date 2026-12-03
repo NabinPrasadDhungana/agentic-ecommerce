@@ -16,7 +16,8 @@ class Cart(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user: Mapped["User"] = relationship("User", back_populates="cart", foreign_keys=[user_id])
-    items: Mapped["Cart_Item"] = relationship("Cart_Item", back_populates="cart", cascade="all, delete-orphan")
+    # list[...] is required: without it SQLAlchemy treats items as a scalar and returns None
+    items: Mapped[list["Cart_Item"]] = relationship("Cart_Item", back_populates="cart", cascade="all, delete-orphan")
 
 
 class Cart_Item(Base):
@@ -30,4 +31,5 @@ class Cart_Item(Base):
     price = Column(Float, nullable=False, default=0.0)
 
     cart = relationship("Cart", back_populates="items")
+    product = relationship("Product")
     product_size = relationship("ProductSize", back_populates="cart_items")

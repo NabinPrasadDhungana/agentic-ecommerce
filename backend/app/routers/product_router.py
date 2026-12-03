@@ -1,6 +1,6 @@
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Path
 from fastapi.responses import JSONResponse
-from app.schemas.product_schemas import ProductBase
+from app.schemas.product_schemas import ProductBase, ProductResponse
 from app.models.sqlalchemy import Product
 from app.services.product_service import Product_Service
 product_router = APIRouter()
@@ -10,9 +10,10 @@ def read_products(page: int = 0, limit: int = 10):
     # Convert products_db to a list of Product models
     return Product_Service.get_products(page, limit)
 
-@product_router.get("/products/{product_slug}", response_model=ProductBase)
+@product_router.get("/products/{product_slug}", response_model=ProductResponse)
 def read_product(product_slug: str):
-    return Product_Service.get_product(product_slug)
+    # Includes id, categories and sizes, which the product page needs to add to cart
+    return Product_Service.get_product_response(product_slug)
 
 @product_router.post("/product/{product_slug}/cart")
 def add_product_to_cart(product_slug: str):

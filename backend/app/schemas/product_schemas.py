@@ -33,18 +33,18 @@ class ProductUpdate(ProductBase):
             raise ValueError("Price must be greater than zero.")
         return v
 
-class ProductResponse(ProductBase):
-    id: int = Field(..., example=1)
-    created_at: datetime = Field(..., example=datetime.now())
-    # Relationships
-    categories: List[CategoryBase] = []
-    sizes: List[ProductSizeBase] = []
-
-class ProductListResponse(BaseModel):
-    products: List[ProductResponse]
-
 class CategoryResponse(CategoryBase):
     id: int = Field(..., example=1)
 
 class ProductSizeResponse(ProductSizeBase):
     size_id: int = Field(..., example=1)
+
+class ProductResponse(ProductBase):
+    id: int = Field(..., example=1)
+    created_at: datetime = Field(..., example=datetime.now())
+    # Relationships — the Response variants, so id and size_id survive serialization
+    categories: List[CategoryResponse] = []
+    sizes: List[ProductSizeResponse] = []
+
+class ProductListResponse(BaseModel):
+    products: List[ProductResponse]
