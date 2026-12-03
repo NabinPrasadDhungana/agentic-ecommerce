@@ -41,6 +41,9 @@ class Product_Service():
     # Get a list of all products
     def get_products(page: int = 0, limit: int = 10 ) -> List[Dict]:
         try:
+            # This session lives for the whole process; drop cached ORM objects
+            # so stock changed by a checkout is never served stale.
+            db.expire_all()
             limit = max(limit, 1)
             products = db.query(Product).offset(page * limit).limit(limit).all()
             return products
@@ -50,12 +53,19 @@ class Product_Service():
     # Get a single product by ID
     def get_product(product_slug: str):
         try:
+            # See get_products: force a fresh read of stock quantities
+            db.expire_all()
             product = db.query(Product).filter(Product.slug == product_slug).one()
             print(product)
             return product
         except Exception as e:
             db.rollback()  # Ensure to rollback on any error.
             raise HTTPException(status_code=404, detail="Product not found")
+
+    # Get a single product mapped to the full response shape (id, categories, sizes)
+    def get_product_response(product_slug: str) -> Dict:
+        product = Product_Service.get_product(product_slug)
+        return map_product_to_response(product)
 
 
     # Update a product
