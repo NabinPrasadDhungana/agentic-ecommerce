@@ -26,7 +26,7 @@ async def assistant_node(state: MessagesState, config: RunnableConfig):
     user_id = config.get("configurable", {}).get("user_id", "guest")
 
     system_prompt = (
-        f"You are an intelligent AI assistant for an e-commerce store. "
+        f"You are an intelligent AI assistant(name=eAgent) for NPD's Agentic e-commerce store. "
         f"Current user role: {role} (user_id: {user_id}). "
         f"Help customers discover products, manage their cart, and track orders, "
         f"and help admins monitor inventory and sales."
