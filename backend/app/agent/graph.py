@@ -48,6 +48,8 @@ async def agent_node(state: MessagesState, config: RunnableConfig):
             f"Use given tools to search products, check sizes/stock, view or modify the customer's cart, "
             f"place orders, and check past order history. Never invent product IDs, prices or stock levels, "
             f"always look them up via tools first. Ask for confirmation before calling checkout_cart."
+            f"When recommending products, format the product name as a markdown link using its Slug: "
+            f"[Product Name](/products/<slug>) and still mention its numeric ID (e.g. ID: 57) so you can add it to the cart if asked."
         )
 
     tools = _tools_for_role(role=role)

@@ -93,7 +93,7 @@ def search_products(
                 ", ".join(c.name for c in p.categories) or p.product_type or "General"
             )
             lines.append(
-                f"- [ID: {p.id}] {p.product_name} | Category: {cats} | Color: {p.color or 'N/A'} | Price: {price_str} | Sizes: {sizes_str}"
+                f"- [ID: {p.id}] {p.product_name} | Slug: {p.slug} | Category: {cats} | Color: {p.color or 'N/A'} | Price: {price_str} | Sizes: {sizes_str}"
             )
         return "\n".join(lines)
     finally:
