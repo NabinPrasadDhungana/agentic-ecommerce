@@ -55,6 +55,10 @@ SIZES = {
     "Sports": ["S", "M", "L"],
 }
 
+# Catalog attributes used by the /products color, fit and price filters.
+COLORS = ["Black", "White", "Blue", "Green", "Red", "Grey", "Brown", "Navy"]
+FITS = ["Slim", "Regular", "Relaxed"]
+
 # (slug, product_name, price, blurb)
 PRODUCTS = {
     "Clothing": [
@@ -437,14 +441,20 @@ def seed_users(db) -> list:
 
 def seed_products(db, categories: dict) -> list:
     products = []
+    position = 0
     for category_name, entries in PRODUCTS.items():
         category = categories[category_name]
-        for slug, name, price, blurb in entries:
+        for index, (slug, name, price, blurb) in enumerate(entries):
+            fit = None
+            if category_name == "Clothing":
+                fit = "Slim" if "slim" in name.lower() else FITS[index % len(FITS)]
             product = Product(
                 slug=slug,
                 product_type=category_name,
                 product_name=name,
                 price=price,
+                color=COLORS[position % len(COLORS)],
+                fit=fit,
                 sale_price=round(price * rng.uniform(0.7, 0.9), 2)
                 if rng.random() < 0.33
                 else None,
@@ -466,6 +476,7 @@ def seed_products(db, categories: dict) -> list:
                     product.categories.append(other)
             db.add(product)
             products.append(product)
+            position += 1
 
             size_options = SIZES[category_name]
             for size in rng.sample(

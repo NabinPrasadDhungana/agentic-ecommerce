@@ -34,6 +34,8 @@ def map_product_to_response(db_product: Product) -> ProductResponse:
         blurb=db_product.blurb,
         description=db_product.description,
         image_url=db_product.image_url,
+        color=db_product.color,
+        fit=db_product.fit,
         categories=categories,
         sizes=sizes,
         sale_price=db_product.sale_price,
@@ -60,6 +62,8 @@ class Product_Service:
         type: str | None = None,
         sale: bool = False,
         sort: str | None = None,
+        color: str | None = None,
+        fit: str | None = None,
     ) -> list[dict]:
         try:
             # This session lives for the whole process; drop cached ORM objects
@@ -71,11 +75,19 @@ class Product_Service:
                 query = query.join(Product.categories).filter(Category.name == category)
             if type:
                 query = query.filter(Product.product_type == type)
+            if color:
+                query = query.filter(Product.color == color)
+            if fit:
+                query = query.filter(Product.fit == fit)
             if sale:
                 query = query.filter(Product.sale_price.isnot(None))
             if sort == "new":
                 # Newest first; id order matches insertion order
                 query = query.order_by(Product.id.desc())
+            elif sort == "price_asc":
+                query = query.order_by(Product.price.asc())
+            elif sort == "price_desc":
+                query = query.order_by(Product.price.desc())
             products = query.offset(page * limit).limit(limit).all()
             return products
         except Exception:

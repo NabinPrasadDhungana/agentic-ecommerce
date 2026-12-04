@@ -30,6 +30,8 @@ class ProductBase(BaseModel):
     image_url: str | None = Field(
         None, json_schema_extra={"example": "http://example.com/image.png"}
     )
+    color: str | None = Field(None, json_schema_extra={"example": "Blue"})
+    fit: str | None = Field(None, json_schema_extra={"example": "Slim"})
     sale_price: float | None = Field(..., gt=0, json_schema_extra={"example": 9.99})
 
 
