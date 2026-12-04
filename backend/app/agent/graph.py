@@ -11,9 +11,9 @@ load_dotenv()
 
 def get_llm() -> ChatOpenAI:
     return ChatOpenAI(
-        model=os.getenv("OPENROUTER_MODEL", "openrouter/free"),
-        api_key=os.getenv("OPENROUTER_API_KEY"),
-        base_url="https://openrouter.ai/api/v1",
+        model=os.getenv("LLM_MODEL", "openrouter/free"),
+        api_key=os.getenv("LLM_API_KEY"),
+        base_url=os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1"),
         default_headers={
             "HTTP-Referer": "http://localhost:3000",
             "X-Title": "Agentic Ecommerce",
