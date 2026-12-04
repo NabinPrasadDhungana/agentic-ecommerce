@@ -1,8 +1,8 @@
 import React, { useState, useEffect, createContext } from "react";
-import logo from "./logo.svg";
 import "./App.css";
 
 import Navigation from "./components/shared/navigation/Navigation";
+import AgentChatWidget from "./components/shared/AgentChatWidget";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 //Page Imports
@@ -47,6 +47,7 @@ function App() {
             {/* Category links have no dedicated pages yet — land on the catalog */}
             <Route path="*" element={<Navigate to="/products" replace />}></Route>
           </Routes>
+          <AgentChatWidget />
         </BrowserRouter>
       </CartContext.Provider>
     </div>
