@@ -30,10 +30,36 @@ function FormattedMessage({
   onNavigateProduct: (productId: string) => void;
 }) {
   const renderInline = (line: string, keyPrefix: string) => {
-    const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\(ID:\s*\d+\))/g);
+    const parts = line.split(/(\[[^\]]+\]\(\/products\/[^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
     return parts.map((part, idx) => {
       const key = `${keyPrefix}-${idx}`;
       if (!part) return null;
+
+      // Markdown product link: [Canvas Slip-Ons](/products/canvas-slip-ons)
+      const linkMatch = part.match(/^\[([^\]]+)\]\(\/products\/([^)]+)\)$/);
+      if (linkMatch) {
+        const [, label, slug] = linkMatch;
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onNavigateProduct(slug)}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              color: "#2563eb",
+              fontWeight: 600,
+              textDecoration: "underline",
+              cursor: "pointer",
+              font: "inherit",
+            }}
+          >
+            {label}
+          </button>
+        );
+      }
+
       if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
         return <strong key={key} style={{ fontWeight: 600, color: "#111827" }}>{part.slice(2, -2)}</strong>;
       }
@@ -45,23 +71,6 @@ function FormattedMessage({
           <code key={key} style={{ backgroundColor: "#f3f4f6", padding: "1px 5px", borderRadius: 4, fontSize: "0.9em" }}>
             {part.slice(1, -1)}
           </code>
-        );
-      }
-      const idMatch = part.match(/^\(ID:\s*(\d+)\)$/);
-      if (idMatch) {
-        return (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onNavigateProduct(idMatch[1])}
-            style={{
-              marginLeft: 2, padding: "1px 6px", fontSize: 11.5, fontWeight: 600,
-              color: "#2563eb", backgroundColor: "#eff6ff", border: "1px solid #bfdbfe",
-              borderRadius: 999, cursor: "pointer",
-            }}
-          >
-            View #{idMatch[1]} →
-          </button>
         );
       }
       return <React.Fragment key={key}>{part}</React.Fragment>;
