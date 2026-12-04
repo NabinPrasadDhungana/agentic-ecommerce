@@ -352,3 +352,119 @@ def get_my_orders(config: RunnableConfig) -> str:
         return "\n".join(lines)
     finally:
         db.close()
+
+
+# Admin Tools below
+@tool
+def get_sales_summary() -> str:
+    """[ADMIN ONLY] Get overall store revenue, total order count, average order value, and total units sold."""
+    db = get_db_session()
+    try:
+        total_orders = db.query(func.count(Order.id)).scalar() or 0
+        total_units = (
+            db.query(func.coalesce(func.sum(OrderItem.quantity), 0)).scalar() or 0
+        )
+        total_revenue = (
+            db.query(
+                func.coalesce(
+                    func.sum(
+                        OrderItem.quantity
+                        * func.coalesce(Product.sale_price, Product.price)
+                    ),
+                    0.0,
+                )
+            )
+            .join(Product, OrderItem.product_id == Product.id)
+            .scalar()
+            or 0.0
+        )
+        aov = (total_revenue / total_orders) if total_orders > 0 else 0.0
+        total_users = db.query(func.count(User.uuid)).scalar() or 0
+        total_products = db.query(func.count(Product.id)).scalar() or 0
+        return (
+            f"Store Analytics Summary:\n"
+            f"- Total Revenue: ${float(total_revenue):,.2f}\n"
+            f"- Total Orders: {total_orders}\n"
+            f"- Total Units Sold: {int(total_units)}\n"
+            f"- Average Order Value (AOV): ${float(aov):,.2f}\n"
+            f"- Registered Users: {total_users} | Active Catalog Products: {total_products}"
+        )
+    finally:
+        db.close()
+
+
+@tool
+def get_top_selling_products(limit: int = 5) -> str:
+    """[ADMIN ONLY] Get the top-selling products ranked by units sold and total revenue."""
+    db = get_db_session()
+    try:
+        rows = (
+            db.query(
+                Product.id,
+                Product.product_name,
+                func.sum(OrderItem.quantity).label("units_sold"),
+                func.sum(
+                    OrderItem.quantity
+                    * func.coalesce(Product.sale_price, Product.price)
+                ).label("revenue"),
+            )
+            .join(OrderItem, OrderItem.product_id == Product.id)
+            .group_by(Product.id, Product.product_name)
+            .order_by(func.sum(OrderItem.quantity).desc())
+            .limit(limit)
+            .all()
+        )
+        if not rows:
+            return "No sales data available yet."
+        lines = [f"Top {len(rows)} Best-Selling Products:"]
+        for idx, r in enumerate(rows, 1):
+            lines.append(
+                f"{idx}. {r.product_name} (ID: {r.id}) — {int(r.units_sold)} units sold | Revenue: ${float(r.revenue):,.2f}"
+            )
+        return "\n".join(lines)
+    finally:
+        db.close()
+
+
+@tool
+def get_low_stock_products(threshold: int = 5) -> str:
+    """[ADMIN ONLY] List product sizes where stock_quantity is at or below the given threshold."""
+    db = get_db_session()
+    try:
+        rows = (
+            db.query(ProductSize, Product)
+            .join(Product, ProductSize.product_id == Product.id)
+            .filter(ProductSize.stock_quantity <= threshold)
+            .order_by(ProductSize.stock_quantity.asc())
+            .limit(25)
+            .all()
+        )
+        if not rows:
+            return f"All product sizes have more than {threshold} units in stock."
+        lines = [f"Low Stock Alert (<= {threshold} units):"]
+        for ps, prod in rows:
+            lines.append(
+                f"- {prod.product_name} (ID: {prod.id}) | Size: {ps.size} | Remaining Stock: {ps.stock_quantity}"
+            )
+        return "\n".join(lines)
+    finally:
+        db.close()
+
+
+CUSTOMER_TOOLS = [
+    search_products,
+    get_product_details,
+    view_cart,
+    add_to_cart,
+    remove_from_cart,
+    checkout_cart,
+    get_my_orders,
+]
+
+ADMIN_TOOLS = [
+    search_products,
+    get_product_details,
+    get_sales_summary,
+    get_top_selling_products,
+    get_low_stock_products,
+]
