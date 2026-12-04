@@ -1,5 +1,5 @@
 import React, { useState, useContext, useRef, useEffect } from "react";
-import { AgentRole, sendAgentMessage } from "../../services/Agent";
+import { AgentRole, streamAgentMessage } from "../../services/Agent";
 import { CartContext } from "../../App";
 import { getCart } from "../../services/Cart";
 
@@ -27,6 +27,7 @@ export default function AgentChatWidget() {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [statusText, setStatusText] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -40,12 +41,13 @@ export default function AgentChatWidget() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isOpen]);
+  }, [messages, statusText, isOpen]);
 
   const handleRoleSwitch = (nextRole: AgentRole) => {
-    if (nextRole === role) return;
+    if (nextRole === role || loading) return;
     setRole(nextRole);
-    setThreadId(null); // Start a fresh memory thread when switching personas
+    setThreadId(null);
+    setStatusText(null);
     setMessages([
       {
         id: `switch-${Date.now()}`,
@@ -67,19 +69,41 @@ export default function AgentChatWidget() {
       sender: "user",
       text: trimmed,
     };
+    const agentMsgId = `a-${Date.now() + 1}`;
+
     setMessages((prev) => [...prev, userMsg]);
     if (!textOverride) setInput("");
     setLoading(true);
+    setStatusText("Thinking...");
+
+    let hasCreatedAgentBubble = false;
 
     try {
-      const res = await sendAgentMessage(trimmed, role, threadId);
-      setThreadId(res.thread_id ?? null);
-      setMessages((prev) => [
-        ...prev,
-        { id: `a-${Date.now()}`, sender: "agent", text: res.reply },
-      ]);
+      await streamAgentMessage(trimmed, role, threadId, {
+        onMeta: (meta) => {
+          setThreadId(meta.thread_id);
+        },
+        onStatus: (status) => {
+          setStatusText(status);
+        },
+        onToken: (token) => {
+          setStatusText(null);
+          if (!hasCreatedAgentBubble) {
+            hasCreatedAgentBubble = true;
+            setMessages((prev) => [
+              ...prev,
+              { id: agentMsgId, sender: "agent", text: token },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === agentMsgId ? { ...m, text: m.text + token } : m
+              )
+            );
+          }
+        },
+      });
 
-      // Refresh frontend cart state if logged in and in customer mode
       if (role === "customer" && localStorage.getItem("accessToken")) {
         getCart()
           .then(setCart)
@@ -95,6 +119,7 @@ export default function AgentChatWidget() {
         },
       ]);
     } finally {
+      setStatusText(null);
       setLoading(false);
     }
   };
@@ -239,19 +264,20 @@ export default function AgentChatWidget() {
                 {m.text}
               </div>
             ))}
-            {loading && (
+            {statusText && (
               <div
                 style={{
                   alignSelf: "flex-start",
-                  padding: "8px 12px",
-                  borderRadius: 12,
-                  fontSize: 12.5,
-                  color: "#6b7280",
-                  backgroundColor: "#ffffff",
-                  border: "1px solid #e5e7eb",
+                  padding: "7px 12px",
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: "#4b5563",
+                  backgroundColor: "#eef2ff",
+                  border: "1px solid #c7d2fe",
                 }}
               >
-                Thinking...
+                {statusText}
               </div>
             )}
             <div ref={bottomRef} />
