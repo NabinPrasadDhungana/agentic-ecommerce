@@ -1,12 +1,13 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.security import OAuth2PasswordRequestForm
 from datetime import timedelta
 
-from app.schemas.user_schemas import UserCreate, LoginRequest
-from app.services.user_service import UserServices, ACCESS_TOKEN_EXPIRE_MINUTES
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
 
+from app.schemas.user_schemas import LoginRequest, UserCreate
+from app.services.user_service import ACCESS_TOKEN_EXPIRE_MINUTES, UserServices
 
 router = APIRouter()
+
 
 # Registration route
 @router.post("/register")
@@ -16,6 +17,7 @@ def register(user: UserCreate):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return user_obj
+
 
 # Login route
 @router.post("/token")
@@ -30,6 +32,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
         str(user.id), timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     return {"access_token": access_token, "token_type": "bearer"}
+
 
 # Protected route (Reference for later)
 @router.get("/protected")

@@ -1,19 +1,30 @@
-from typing import List, Dict
-from datetime import datetime
-from sqlalchemy.orm import Session
-from app.models.sqlalchemy import Product, ProductSize, Category
-from app.schemas.product_schemas import ProductBase, ProductResponse, CategoryResponse, ProductSizeResponse
-from app.db import get_db_session
+from datetime import UTC, datetime
+
 from fastapi import HTTPException
-from fastapi_pagination import Page, paginate
-from app import app
-import os
-from colorama import Fore
+
+from app.db import get_db_session
+from app.models.sqlalchemy import Category, Product
+from app.schemas.product_schemas import (
+    CategoryResponse,
+    ProductBase,
+    ProductResponse,
+    ProductSizeResponse,
+)
 
 db = get_db_session()
+
+
 def map_product_to_response(db_product: Product) -> ProductResponse:
-    categories = [CategoryResponse(name=category.name, id=category.id) for category in db_product.categories]
-    sizes = [ProductSizeResponse(size=size.size, stock_quantity=size.stock_quantity, size_id=size.size_id) for size in db_product.sizes]
+    categories = [
+        CategoryResponse(name=category.name, id=category.id)
+        for category in db_product.categories
+    ]
+    sizes = [
+        ProductSizeResponse(
+            size=size.size, stock_quantity=size.stock_quantity, size_id=size.size_id
+        )
+        for size in db_product.sizes
+    ]
     return ProductResponse(
         id=db_product.id,
         slug=db_product.slug,
@@ -26,12 +37,14 @@ def map_product_to_response(db_product: Product) -> ProductResponse:
         categories=categories,
         sizes=sizes,
         sale_price=db_product.sale_price,
-        created_at=db_product.created_at or datetime.now()
+        created_at=db_product.created_at or datetime.now(UTC),
     )
-class Product_Service():
-    
+
+
+class Product_Service:
     # Create a new product
-    def create_product(product: ProductBase) -> Dict:
+    @staticmethod
+    def create_product(product: ProductBase) -> dict:
         db_product = Product(**product.dict())
         db.add(db_product)
         db.commit()
@@ -39,14 +52,15 @@ class Product_Service():
         return map_product_to_response(db_product).dict()
 
     # Get a list of all products
+    @staticmethod
     def get_products(
         page: int = 0,
         limit: int = 10,
-        category: str = None,
-        type: str = None,
+        category: str | None = None,
+        type: str | None = None,
         sale: bool = False,
-        sort: str = None,
-    ) -> List[Dict]:
+        sort: str | None = None,
+    ) -> list[dict]:
         try:
             # This session lives for the whole process; drop cached ORM objects
             # so stock changed by a checkout is never served stale.
@@ -64,10 +78,12 @@ class Product_Service():
                 query = query.order_by(Product.id.desc())
             products = query.offset(page * limit).limit(limit).all()
             return products
-        except Exception as e:
+        except Exception:
             db.rollback()
             raise HTTPException(status_code=500, detail="Error fetching products")
+
     # Get a single product by ID
+    @staticmethod
     def get_product(product_slug: str):
         try:
             # See get_products: force a fresh read of stock quantities
@@ -75,18 +91,19 @@ class Product_Service():
             product = db.query(Product).filter(Product.slug == product_slug).one()
             print(product)
             return product
-        except Exception as e:
+        except Exception:
             db.rollback()  # Ensure to rollback on any error.
             raise HTTPException(status_code=404, detail="Product not found")
 
     # Get a single product mapped to the full response shape (id, categories, sizes)
-    def get_product_response(product_slug: str) -> Dict:
+    @staticmethod
+    def get_product_response(product_slug: str) -> ProductResponse:
         product = Product_Service.get_product(product_slug)
         return map_product_to_response(product)
 
-
     # Update a product
-    def update_product(product_slug: str, product: ProductBase) -> Dict:
+    @staticmethod
+    def update_product(product_slug: str, product: ProductBase) -> dict:
         db_product = db.query(Product).get(product_slug)
         if db_product:
             update_data = product.dict(exclude_unset=True)
@@ -98,6 +115,7 @@ class Product_Service():
         return {}
 
     # Delete a product
+    @staticmethod
     def delete_product(product_slug: str) -> bool:
         db_product = db.query(Product).get(product_slug)
         if db_product:
@@ -105,4 +123,3 @@ class Product_Service():
             db.commit()
             return True
         return False
-
