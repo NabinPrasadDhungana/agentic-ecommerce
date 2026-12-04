@@ -18,8 +18,12 @@ def read_products(
     type: str | None = None,
     sale: bool = False,
     sort: str | None = None,
+    color: str | None = None,
+    fit: str | None = None,
 ):
-    return Product_Service.get_products(page, limit, category, type, sale, sort)
+    return Product_Service.get_products(
+        page, limit, category, type, sale, sort, color, fit
+    )
 
 
 @product_router.get("/products/{product_slug}", response_model=ProductResponse)
