@@ -1,4 +1,5 @@
 import React, { useState, useContext, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { AgentRole, streamAgentMessage } from "../../services/Agent";
 import { CartContext } from "../../App";
 import { getCart } from "../../services/Cart";
@@ -21,6 +22,104 @@ const ADMIN_PROMPTS = [
   "Check low stock alerts",
 ];
 
+function FormattedMessage({
+  text,
+  onNavigateProduct,
+}: {
+  text: string;
+  onNavigateProduct: (productId: string) => void;
+}) {
+  const renderInline = (line: string, keyPrefix: string) => {
+    const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\(ID:\s*\d+\))/g);
+    return parts.map((part, idx) => {
+      const key = `${keyPrefix}-${idx}`;
+      if (!part) return null;
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        return <strong key={key} style={{ fontWeight: 600, color: "#111827" }}>{part.slice(2, -2)}</strong>;
+      }
+      if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+        return <em key={key}>{part.slice(1, -1)}</em>;
+      }
+      if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+        return (
+          <code key={key} style={{ backgroundColor: "#f3f4f6", padding: "1px 5px", borderRadius: 4, fontSize: "0.9em" }}>
+            {part.slice(1, -1)}
+          </code>
+        );
+      }
+      const idMatch = part.match(/^\(ID:\s*(\d+)\)$/);
+      if (idMatch) {
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onNavigateProduct(idMatch[1])}
+            style={{
+              marginLeft: 2, padding: "1px 6px", fontSize: 11.5, fontWeight: 600,
+              color: "#2563eb", backgroundColor: "#eff6ff", border: "1px solid #bfdbfe",
+              borderRadius: 999, cursor: "pointer",
+            }}
+          >
+            View #{idMatch[1]} →
+          </button>
+        );
+      }
+      return <React.Fragment key={key}>{part}</React.Fragment>;
+    });
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {text.split("\n").map((rawLine, lineIdx) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) return <div key={`sp-${lineIdx}`} style={{ height: 4 }} />;
+
+        // Standalone bold section header (e.g., **Footwear**) or ### Heading
+        const headingMatch = trimmed.match(/^#{1,3}\s+(.*)$/);
+        const isBoldHeader =
+          trimmed.startsWith("**") && trimmed.endsWith("**") && trimmed.indexOf("**", 2) === trimmed.length - 2;
+        if (headingMatch || isBoldHeader) {
+          const title = headingMatch ? headingMatch[1] : trimmed.slice(2, -2);
+          return (
+            <div key={`h-${lineIdx}`} style={{ fontWeight: 700, fontSize: 13.5, color: "#111827", marginTop: lineIdx > 0 ? 6 : 0 }}>
+              {renderInline(title, `h-${lineIdx}`)}
+            </div>
+          );
+        }
+
+        // Bullet list (- or *)
+        const bulletMatch = rawLine.match(/^(\s*)[-*]\s+(.*)$/);
+        if (bulletMatch) {
+          return (
+            <div key={`li-${lineIdx}`} style={{ display: "flex", gap: 6, paddingLeft: bulletMatch[1].length > 0 ? 14 : 0 }}>
+              <span style={{ color: "#6b7280", fontWeight: 700 }}>•</span>
+              <span style={{ flex: 1 }}>{renderInline(bulletMatch[2], `li-${lineIdx}`)}</span>
+            </div>
+          );
+        }
+
+        // Numbered list (1. ...)
+        const numMatch = rawLine.match(/^(\s*)(\d+\.)\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <div key={`ol-${lineIdx}`} style={{ display: "flex", gap: 6, paddingLeft: numMatch[1].length > 0 ? 14 : 0 }}>
+              <span style={{ color: "#4b5563", fontWeight: 600 }}>{numMatch[2]}</span>
+              <span style={{ flex: 1 }}>{renderInline(numMatch[3], `ol-${lineIdx}`)}</span>
+            </div>
+          );
+        }
+
+        const isIndented = rawLine.startsWith("  ");
+        return (
+          <div key={`p-${lineIdx}`} style={{ paddingLeft: isIndented ? 12 : 0, color: isIndented ? "#4b5563" : "inherit", fontSize: isIndented ? 12.5 : 13.5 }}>
+            {renderInline(trimmed, `p-${lineIdx}`)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AgentChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [role, setRole] = useState<AgentRole>("customer");
@@ -37,6 +136,7 @@ export default function AgentChatWidget() {
   ]);
 
   const { setCart } = useContext(CartContext);
+  const navigate = useNavigate();
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -77,14 +177,16 @@ export default function AgentChatWidget() {
     setStatusText("Thinking...");
 
     let hasCreatedAgentBubble = false;
+    let needsParagraphBreak = false;
 
     try {
       await streamAgentMessage(trimmed, role, threadId, {
         onMeta: (meta) => {
           setThreadId(meta.thread_id);
         },
-        onStatus: (status) => {
+                onStatus: (status) => {
           setStatusText(status);
+          if (hasCreatedAgentBubble) needsParagraphBreak = true;
         },
         onToken: (token) => {
           setStatusText(null);
@@ -95,9 +197,11 @@ export default function AgentChatWidget() {
               { id: agentMsgId, sender: "agent", text: token },
             ]);
           } else {
+            const prefix = needsParagraphBreak ? "\n\n" : "";
+            needsParagraphBreak = false;
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === agentMsgId ? { ...m, text: m.text + token } : m
+                m.id === agentMsgId ? { ...m, text: m.text + prefix + token } : m
               )
             );
           }
@@ -240,7 +344,6 @@ export default function AgentChatWidget() {
                   borderRadius: 12,
                   fontSize: 13.5,
                   lineHeight: 1.45,
-                  whiteSpace: "pre-wrap",
                   backgroundColor:
                     m.sender === "user"
                       ? "#111827"
@@ -261,7 +364,14 @@ export default function AgentChatWidget() {
                       : "1px solid #e5e7eb",
                 }}
               >
-                {m.text}
+                {m.sender === "agent" ? (
+                  <FormattedMessage
+                    text={m.text}
+                    onNavigateProduct={(productId) => navigate(`/products/${productId}`)}
+                  />
+                ) : (
+                  <span style={{ whiteSpace: "pre-wrap" }}>{m.text}</span>
+                )}
               </div>
             ))}
             {statusText && (
