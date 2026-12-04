@@ -5,7 +5,9 @@ from dotenv import load_dotenv
 from langchain_core.messages import SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
 
 load_dotenv()
 
@@ -52,30 +54,23 @@ async def agent_node(state: MessagesState, config: RunnableConfig):
     return {"messages": [response]}
 
 
-async def assistant_node(state: MessagesState, config: RunnableConfig):
+async def tool_router_node(state: MessagesState, config: RunnableConfig):
     role = config.get("configurable", {}).get("role", "customer")
-    user_id = config.get("configurable", {}).get("user_id", "guest")
-
-    system_prompt = (
-        f"You are an intelligent AI assistant(name=eAgent) for NPD's Agentic e-commerce store. "
-        f"Current user role: {role} (user_id: {user_id}). "
-        f"Help customers discover products, manage their cart, and track orders, "
-        f"and help admins monitor inventory and sales."
-    )
-
-    llm = get_llm()
-    messages = [SystemMessage(content=system_prompt)] + state["messages"]
-
-    respone = await llm.ainvoke(messages)
-
-    return {"messages": [respone]}
+    tool_node = ToolNode(_tools_for_role(role=role))
+    return await tool_node.ainvoke(state, config=config)
 
 
 builder = StateGraph(MessagesState)
 
-builder.add_node("assistant", assistant_node)
+builder.add_node("agent", agent_node)
+builder.add_node("tool_node", tool_router_node)
 
-builder.add_edge(START, "assistant")
-builder.add_edge("assistant", END)
+builder.add_edge(START, "agent")
+builder.add_conditional_edges(
+    "agent", tools_condition, {"tools": "tool_node", END: END}
+)
+builder.add_edge("tool_node", "agent")
 
-agent_graph = builder.compile()
+
+memory = MemorySaver()
+agent_graph = builder.compile(checkpointer=memory)
