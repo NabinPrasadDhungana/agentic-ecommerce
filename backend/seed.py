@@ -7,9 +7,10 @@ Run from the backend directory:
 The seed is idempotent: if any products, users or categories already exist it
 exits without touching the database.
 """
+
 import random
 import secrets
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from passlib.context import CryptContext
 
@@ -57,116 +58,308 @@ SIZES = {
 # (slug, product_name, price, blurb)
 PRODUCTS = {
     "Clothing": [
-        ("classic-oxford-shirt", "Classic Oxford Shirt", 49.00,
-         "A crisp button-down that works from desk to dinner."),
-        ("slim-fit-chinos", "Slim Fit Chinos", 59.00,
-         "Tapered cotton chinos with a little stretch for all-day wear."),
-        ("merino-crew-sweater", "Merino Crew Sweater", 79.00,
-         "Fine-gauge merino that layers flat and never itches."),
-        ("linen-summer-dress", "Linen Summer Dress", 68.00,
-         "Breathable washed linen with a relaxed, flattering cut."),
-        ("denim-trucker-jacket", "Denim Trucker Jacket", 95.00,
-         "Mid-weight denim that only gets better with age."),
-        ("heavyweight-cotton-tee", "Heavyweight Cotton Tee", 24.00,
-         "240gsm combed cotton that holds its shape wash after wash."),
+        (
+            "classic-oxford-shirt",
+            "Classic Oxford Shirt",
+            49.00,
+            "A crisp button-down that works from desk to dinner.",
+        ),
+        (
+            "slim-fit-chinos",
+            "Slim Fit Chinos",
+            59.00,
+            "Tapered cotton chinos with a little stretch for all-day wear.",
+        ),
+        (
+            "merino-crew-sweater",
+            "Merino Crew Sweater",
+            79.00,
+            "Fine-gauge merino that layers flat and never itches.",
+        ),
+        (
+            "linen-summer-dress",
+            "Linen Summer Dress",
+            68.00,
+            "Breathable washed linen with a relaxed, flattering cut.",
+        ),
+        (
+            "denim-trucker-jacket",
+            "Denim Trucker Jacket",
+            95.00,
+            "Mid-weight denim that only gets better with age.",
+        ),
+        (
+            "heavyweight-cotton-tee",
+            "Heavyweight Cotton Tee",
+            24.00,
+            "240gsm combed cotton that holds its shape wash after wash.",
+        ),
     ],
     "Footwear": [
-        ("trail-runner-sneakers", "Trail Runner Sneakers", 110.00,
-         "Grippy lugs and a rock plate for technical singletrack."),
-        ("leather-derby-shoes", "Leather Derby Shoes", 145.00,
-         "Full-grain leather on a cushioned leather sole."),
-        ("canvas-slip-ons", "Canvas Slip-Ons", 45.00,
-         "Washed canvas with an elastic collar for easy on and off."),
-        ("waterproof-hiking-boots", "Waterproof Hiking Boots", 165.00,
-         "Waterproof membrane and a Vibram outsole for wet trails."),
-        ("retro-court-sneakers", "Retro Court Sneakers", 89.00,
-         "Suede overlays and a gum sole, straight from the archives."),
-        ("cozy-house-slippers", "Cozy House Slippers", 34.00,
-         "Felted wool upper with a supportive cork footbed."),
+        (
+            "trail-runner-sneakers",
+            "Trail Runner Sneakers",
+            110.00,
+            "Grippy lugs and a rock plate for technical singletrack.",
+        ),
+        (
+            "leather-derby-shoes",
+            "Leather Derby Shoes",
+            145.00,
+            "Full-grain leather on a cushioned leather sole.",
+        ),
+        (
+            "canvas-slip-ons",
+            "Canvas Slip-Ons",
+            45.00,
+            "Washed canvas with an elastic collar for easy on and off.",
+        ),
+        (
+            "waterproof-hiking-boots",
+            "Waterproof Hiking Boots",
+            165.00,
+            "Waterproof membrane and a Vibram outsole for wet trails.",
+        ),
+        (
+            "retro-court-sneakers",
+            "Retro Court Sneakers",
+            89.00,
+            "Suede overlays and a gum sole, straight from the archives.",
+        ),
+        (
+            "cozy-house-slippers",
+            "Cozy House Slippers",
+            34.00,
+            "Felted wool upper with a supportive cork footbed.",
+        ),
     ],
     "Accessories": [
-        ("leather-bifold-wallet", "Leather Bifold Wallet", 39.00,
-         "Slim vegetable-tanned leather with six card slots."),
-        ("aviator-sunglasses", "Aviator Sunglasses", 78.00,
-         "Polarized lenses in a featherweight metal frame."),
-        ("woven-leather-belt", "Woven Leather Belt", 42.00,
-         "Hand-woven full-grain leather with a brushed buckle."),
-        ("merino-beanie", "Merino Beanie", 28.00,
-         "Soft merino rib knit that rolls up small in a pocket."),
-        ("canvas-tote-bag", "Canvas Tote Bag", 32.00,
-         "16oz canvas with reinforced handles and an inner pocket."),
-        ("stainless-steel-watch", "Stainless Steel Watch", 189.00,
-         "Sapphire crystal and a 40mm case, water resistant to 100m."),
+        (
+            "leather-bifold-wallet",
+            "Leather Bifold Wallet",
+            39.00,
+            "Slim vegetable-tanned leather with six card slots.",
+        ),
+        (
+            "aviator-sunglasses",
+            "Aviator Sunglasses",
+            78.00,
+            "Polarized lenses in a featherweight metal frame.",
+        ),
+        (
+            "woven-leather-belt",
+            "Woven Leather Belt",
+            42.00,
+            "Hand-woven full-grain leather with a brushed buckle.",
+        ),
+        (
+            "merino-beanie",
+            "Merino Beanie",
+            28.00,
+            "Soft merino rib knit that rolls up small in a pocket.",
+        ),
+        (
+            "canvas-tote-bag",
+            "Canvas Tote Bag",
+            32.00,
+            "16oz canvas with reinforced handles and an inner pocket.",
+        ),
+        (
+            "stainless-steel-watch",
+            "Stainless Steel Watch",
+            189.00,
+            "Sapphire crystal and a 40mm case, water resistant to 100m.",
+        ),
     ],
     "Electronics": [
-        ("wireless-over-ear-headphones", "Wireless Over-Ear Headphones", 199.00,
-         "Active noise cancelling with 40 hours of battery life."),
-        ("compact-bluetooth-speaker", "Compact Bluetooth Speaker", 79.00,
-         "Room-filling sound in a pocket-sized, waterproof shell."),
-        ("mechanical-keyboard", "Mechanical Keyboard", 129.00,
-         "Hot-swappable switches and per-key RGB on an aluminium deck."),
-        ("usb-c-hub-7in1", "7-in-1 USB-C Hub", 49.00,
-         "HDMI 4K, 100W passthrough charging and two USB 3.0 ports."),
-        ("noise-isolating-earbuds", "Noise-Isolating Earbuds", 89.00,
-         "Passive isolation, snug fit and 24 hours with the case."),
-        ("smart-led-desk-lamp", "Smart LED Desk Lamp", 59.00,
-         "Flicker-free light with app control and a USB-C charger built in."),
+        (
+            "wireless-over-ear-headphones",
+            "Wireless Over-Ear Headphones",
+            199.00,
+            "Active noise cancelling with 40 hours of battery life.",
+        ),
+        (
+            "compact-bluetooth-speaker",
+            "Compact Bluetooth Speaker",
+            79.00,
+            "Room-filling sound in a pocket-sized, waterproof shell.",
+        ),
+        (
+            "mechanical-keyboard",
+            "Mechanical Keyboard",
+            129.00,
+            "Hot-swappable switches and per-key RGB on an aluminium deck.",
+        ),
+        (
+            "usb-c-hub-7in1",
+            "7-in-1 USB-C Hub",
+            49.00,
+            "HDMI 4K, 100W passthrough charging and two USB 3.0 ports.",
+        ),
+        (
+            "noise-isolating-earbuds",
+            "Noise-Isolating Earbuds",
+            89.00,
+            "Passive isolation, snug fit and 24 hours with the case.",
+        ),
+        (
+            "smart-led-desk-lamp",
+            "Smart LED Desk Lamp",
+            59.00,
+            "Flicker-free light with app control and a USB-C charger built in.",
+        ),
     ],
     "Home": [
-        ("ceramic-pour-over-kettle", "Ceramic Pour-Over Kettle", 64.00,
-         "Gooseneck spout for a slow, even pour every time."),
-        ("linen-duvet-cover", "Linen Duvet Cover", 129.00,
-         "Stone-washed French linen that gets softer with every cycle."),
-        ("stoneware-dinner-set", "Stoneware Dinner Set", 89.00,
-         "Reactive-glaze stoneware, dishwasher and microwave safe."),
-        ("soy-wax-candle-set", "Soy Wax Candle Set", 36.00,
-         "Three 4oz candles: cedar, fig and sea salt."),
-        ("memory-foam-pillow", "Memory Foam Pillow", 45.00,
-         "Shredded foam fill you can shape to your own sleep position."),
-        ("woven-area-rug", "Woven Area Rug", 149.00,
-         "Hand-loomed wool in a flat-weave geometric pattern."),
+        (
+            "ceramic-pour-over-kettle",
+            "Ceramic Pour-Over Kettle",
+            64.00,
+            "Gooseneck spout for a slow, even pour every time.",
+        ),
+        (
+            "linen-duvet-cover",
+            "Linen Duvet Cover",
+            129.00,
+            "Stone-washed French linen that gets softer with every cycle.",
+        ),
+        (
+            "stoneware-dinner-set",
+            "Stoneware Dinner Set",
+            89.00,
+            "Reactive-glaze stoneware, dishwasher and microwave safe.",
+        ),
+        (
+            "soy-wax-candle-set",
+            "Soy Wax Candle Set",
+            36.00,
+            "Three 4oz candles: cedar, fig and sea salt.",
+        ),
+        (
+            "memory-foam-pillow",
+            "Memory Foam Pillow",
+            45.00,
+            "Shredded foam fill you can shape to your own sleep position.",
+        ),
+        (
+            "woven-area-rug",
+            "Woven Area Rug",
+            149.00,
+            "Hand-loomed wool in a flat-weave geometric pattern.",
+        ),
     ],
     "Outdoor": [
-        ("ultralight-2p-tent", "Ultralight 2-Person Tent", 249.00,
-         "Freestanding 2P shelter that packs down to 1.4kg."),
-        ("40l-hiking-backpack", "40L Hiking Backpack", 119.00,
-         "Ventilated back panel, rain cover and hip-belt pockets."),
-        ("insulated-water-bottle", "Insulated Water Bottle", 32.00,
-         "Double-wall steel keeps drinks cold for 24 hours."),
-        ("compact-sleeping-bag", "Compact Sleeping Bag", 99.00,
-         "30°F down bag that squashes into a fist-sized stuff sack."),
-        ("trekking-poles-pair", "Trekking Poles (Pair)", 54.00,
-         "Three-section aluminium poles with cork grips."),
-        ("solar-charger-20w", "20W Solar Charger", 69.00,
-         "Foldable panels that charge a phone in two hours of sun."),
+        (
+            "ultralight-2p-tent",
+            "Ultralight 2-Person Tent",
+            249.00,
+            "Freestanding 2P shelter that packs down to 1.4kg.",
+        ),
+        (
+            "40l-hiking-backpack",
+            "40L Hiking Backpack",
+            119.00,
+            "Ventilated back panel, rain cover and hip-belt pockets.",
+        ),
+        (
+            "insulated-water-bottle",
+            "Insulated Water Bottle",
+            32.00,
+            "Double-wall steel keeps drinks cold for 24 hours.",
+        ),
+        (
+            "compact-sleeping-bag",
+            "Compact Sleeping Bag",
+            99.00,
+            "30°F down bag that squashes into a fist-sized stuff sack.",
+        ),
+        (
+            "trekking-poles-pair",
+            "Trekking Poles (Pair)",
+            54.00,
+            "Three-section aluminium poles with cork grips.",
+        ),
+        (
+            "solar-charger-20w",
+            "20W Solar Charger",
+            69.00,
+            "Foldable panels that charge a phone in two hours of sun.",
+        ),
     ],
     "Beauty": [
-        ("vitamin-c-serum", "Vitamin C Serum", 42.00,
-         "15% stabilised vitamin C to brighten and even skin tone."),
-        ("hydrating-face-cream", "Hydrating Face Cream", 38.00,
-         "Ceramides and hyaluronic acid for 48-hour moisture."),
-        ("charcoal-cleansing-bar", "Charcoal Cleansing Bar", 14.00,
-         "Activated charcoal that clears out pores without stripping."),
-        ("lavender-body-oil", "Lavender Body Oil", 26.00,
-         "Fast-absorbing jojoba oil with a calming lavender finish."),
-        ("mineral-sunscreen-spf50", "Mineral Sunscreen SPF 50", 22.00,
-         "Zinc-only formula that leaves no white cast."),
-        ("rosemary-shampoo", "Rosemary Shampoo", 19.00,
-         "Sulphate-free rosemary and mint for a fresh scalp."),
+        (
+            "vitamin-c-serum",
+            "Vitamin C Serum",
+            42.00,
+            "15% stabilised vitamin C to brighten and even skin tone.",
+        ),
+        (
+            "hydrating-face-cream",
+            "Hydrating Face Cream",
+            38.00,
+            "Ceramides and hyaluronic acid for 48-hour moisture.",
+        ),
+        (
+            "charcoal-cleansing-bar",
+            "Charcoal Cleansing Bar",
+            14.00,
+            "Activated charcoal that clears out pores without stripping.",
+        ),
+        (
+            "lavender-body-oil",
+            "Lavender Body Oil",
+            26.00,
+            "Fast-absorbing jojoba oil with a calming lavender finish.",
+        ),
+        (
+            "mineral-sunscreen-spf50",
+            "Mineral Sunscreen SPF 50",
+            22.00,
+            "Zinc-only formula that leaves no white cast.",
+        ),
+        (
+            "rosemary-shampoo",
+            "Rosemary Shampoo",
+            19.00,
+            "Sulphate-free rosemary and mint for a fresh scalp.",
+        ),
     ],
     "Sports": [
-        ("yoga-mat-pro", "Yoga Mat Pro", 48.00,
-         "6mm natural rubber with a grip that gets tackier as you sweat."),
-        ("adjustable-dumbbell-set", "Adjustable Dumbbell Set", 179.00,
-         "One pair that replaces fifteen, from 2.5kg to 24kg."),
-        ("resistance-band-kit", "Resistance Band Kit", 29.00,
-         "Five loop bands from extra-light to extra-heavy, plus a bag."),
-        ("insulated-gym-bottle", "Insulated Gym Bottle", 27.00,
-         "600ml steel bottle with a leak-proof sport cap."),
-        ("speed-jump-rope", "Speed Jump Rope", 16.00,
-         "Ball-bearing handles and a cable that turns fast."),
-        ("firm-foam-roller", "Firm Foam Roller", 25.00,
-         "High-density EVA grid pattern for deep tissue work."),
+        (
+            "yoga-mat-pro",
+            "Yoga Mat Pro",
+            48.00,
+            "6mm natural rubber with a grip that gets tackier as you sweat.",
+        ),
+        (
+            "adjustable-dumbbell-set",
+            "Adjustable Dumbbell Set",
+            179.00,
+            "One pair that replaces fifteen, from 2.5kg to 24kg.",
+        ),
+        (
+            "resistance-band-kit",
+            "Resistance Band Kit",
+            29.00,
+            "Five loop bands from extra-light to extra-heavy, plus a bag.",
+        ),
+        (
+            "insulated-gym-bottle",
+            "Insulated Gym Bottle",
+            27.00,
+            "600ml steel bottle with a leak-proof sport cap.",
+        ),
+        (
+            "speed-jump-rope",
+            "Speed Jump Rope",
+            16.00,
+            "Ball-bearing handles and a cable that turns fast.",
+        ),
+        (
+            "firm-foam-roller",
+            "Firm Foam Roller",
+            25.00,
+            "High-density EVA grid pattern for deep tissue work.",
+        ),
     ],
 }
 
@@ -324,13 +517,12 @@ def seed_carts(db, users: list, products: list) -> None:
 
 
 def seed_orders(db, users: list, products: list) -> None:
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     for _ in range(30):
         order = Order(
             user=rng.choice(users),
-            created_at=now - timedelta(
-                days=rng.randint(0, 180), hours=rng.randint(0, 23)
-            ),
+            created_at=now
+            - timedelta(days=rng.randint(0, 180), hours=rng.randint(0, 23)),
         )
         db.add(order)
         db.flush()

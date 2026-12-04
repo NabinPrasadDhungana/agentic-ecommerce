@@ -1,17 +1,16 @@
-from datetime import datetime, timedelta
-from typing import Optional
 import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from fastapi import HTTPException, Depends
+from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from app.db import get_db_session
 from app.models.sqlalchemy import User
-from app.schemas.user_schemas import UserCreate, UserResponse, LoginRequest
-
+from app.schemas.user_schemas import LoginRequest, UserCreate, UserResponse
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = "your_secret_key"
@@ -44,10 +43,8 @@ class UserServices:
         return UserResponse.model_validate(user_obj)
 
     @staticmethod
-    def authenticate(login_request: LoginRequest) -> Optional[UserResponse]:
-        user = (
-            db.query(User).filter(User.email == login_request.email).first()
-        )
+    def authenticate(login_request: LoginRequest) -> UserResponse | None:
+        user = db.query(User).filter(User.email == login_request.email).first()
         if not user or not pwd_context.verify(
             login_request.password, user.hashed_password
         ):
@@ -56,8 +53,8 @@ class UserServices:
 
     @staticmethod
     def create_access_token(user_id: str, expires_delta: timedelta) -> str:
-        data = {"sub": user_id}
-        expire = datetime.utcnow() + expires_delta
+        data: dict[str, Any] = {"sub": user_id}
+        expire = datetime.now(UTC) + expires_delta
         data.update({"exp": expire})
         return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
 

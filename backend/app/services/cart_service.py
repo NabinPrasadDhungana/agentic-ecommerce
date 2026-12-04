@@ -1,5 +1,3 @@
-from typing import Dict, List, Optional
-
 from fastapi import HTTPException
 
 from app.db import get_db_session
@@ -84,11 +82,15 @@ class Cart_Service:
 
         size = (
             db.query(ProductSize)
-            .filter(ProductSize.size_id == size_id, ProductSize.product_id == product_id)
+            .filter(
+                ProductSize.size_id == size_id, ProductSize.product_id == product_id
+            )
             .first()
         )
         if size is None:
-            raise HTTPException(status_code=404, detail="Size not available for this product")
+            raise HTTPException(
+                status_code=404, detail="Size not available for this product"
+            )
 
         cart = _get_or_create_cart(user)
         existing = (
@@ -164,7 +166,7 @@ class Cart_Service:
         return Cart_Service.get_cart(user)
 
     @staticmethod
-    def get_price(user) -> Dict:
+    def get_price(user) -> dict:
         cart = _get_or_create_cart(_resolve(user))
         response = _to_response(cart)
         return {
@@ -178,7 +180,7 @@ class Cart_Service:
     def checkout(user) -> CheckoutResponse:
         user = _resolve(user)
         cart = _get_or_create_cart(user)
-        items: List[Cart_Item] = list(cart.items)
+        items: list[Cart_Item] = list(cart.items)
         if not items:
             raise HTTPException(status_code=400, detail="Your cart is empty")
 
@@ -199,7 +201,13 @@ class Cart_Service:
         db.flush()
 
         for item in items:
-            db.add(OrderItem(order_id=order.id, product_id=item.product_id, quantity=item.quantity))
+            db.add(
+                OrderItem(
+                    order_id=order.id,
+                    product_id=item.product_id,
+                    quantity=item.quantity,
+                )
+            )
             item.product_size.stock_quantity -= item.quantity
             db.delete(item)
 

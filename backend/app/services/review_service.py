@@ -1,5 +1,3 @@
-from typing import List
-
 from fastapi import HTTPException
 
 from app.db import get_db_session
@@ -36,7 +34,7 @@ def _get_product(slug: str) -> Product:
 
 class Review_Service:
     @staticmethod
-    def get_reviews(slug: str) -> List[ReviewResponse]:
+    def get_reviews(slug: str) -> list[ReviewResponse]:
         product = _get_product(slug)
         reviews = (
             db.query(Review)

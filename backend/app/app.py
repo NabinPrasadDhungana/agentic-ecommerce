@@ -1,15 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-from app.routers.product_router import product_router
-from app.routers.cart_router import cart_router
-from app.routers.support_router import support_router
-from app.routers.auth_router import router as auth_router
+from fastapi_pagination import add_pagination
 
 from app.db import create_tables
-from app.models.sqlalchemy import *
-
-from fastapi_pagination import Page, add_pagination, paginate
+from app.routers.auth_router import router as auth_router
+from app.routers.cart_router import cart_router
+from app.routers.product_router import product_router
+from app.routers.support_router import support_router
 
 description = """
 Ecommerce  API 🔥
@@ -21,14 +18,17 @@ You will be able to:
 
 
 """
-app = FastAPI(title="E-Commerce API", description=description,
-              summary="The Backend to my E-Commerce Website",
-              contact={
-                  "name": "Julian Lechner",
-                  "url": "https://jlechner.com",
-                  "email": "julian@jlechner.com",
-              },
-              root_path="/api")
+app = FastAPI(
+    title="E-Commerce API",
+    description=description,
+    summary="The Backend to my E-Commerce Website",
+    contact={
+        "name": "Julian Lechner",
+        "url": "https://jlechner.com",
+        "email": "julian@jlechner.com",
+    },
+    root_path="/api",
+)
 
 
 # User_Service.create_user(
@@ -49,6 +49,7 @@ app.include_router(auth_router)
 add_pagination(app)
 
 create_tables()
+
 
 @app.get("/")
 async def root():

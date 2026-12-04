@@ -17,13 +17,13 @@
     display: flex;
     align-items: flex-start;
   }
-  
+
   #sub-nav ul :only-child {
     width: 100%;
     display: flex;
     justify-content: center;
   }
-  
+
   #main-nav {
     display: flex;
     justify-content: center;

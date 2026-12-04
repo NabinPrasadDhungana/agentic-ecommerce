@@ -1,11 +1,13 @@
 import os
+
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage
 from langchain_core.runnables import RunnableConfig
-from langgraph.graph import StateGraph, MessagesState, START, END
+from langchain_openai import ChatOpenAI
+from langgraph.graph import END, START, MessagesState, StateGraph
 
 load_dotenv()
+
 
 def get_llm() -> ChatOpenAI:
     return ChatOpenAI(
@@ -17,25 +19,26 @@ def get_llm() -> ChatOpenAI:
             "X-Title": "Agentic Ecommerce",
         },
     )
-    
+
 
 async def assistant_node(state: MessagesState, config: RunnableConfig):
     role = config.get("configurable", {}).get("role", "customer")
     user_id = config.get("configurable", {}).get("user_id", "guest")
-    
+
     system_prompt = (
         f"You are an intelligent AI assistant for an e-commerce store. "
         f"Current user role: {role} (user_id: {user_id}). "
         f"Help customers discover products, manage their cart, and track orders, "
         f"and help admins monitor inventory and sales."
     )
-    
+
     llm = get_llm()
     messages = [SystemMessage(content=system_prompt)] + state["messages"]
-    
+
     respone = await llm.ainvoke(messages)
-    
+
     return {"messages": [respone]}
+
 
 builder = StateGraph(MessagesState)
 

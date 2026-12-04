@@ -6,9 +6,9 @@ from app.schemas.cart_schemas import (
     CheckoutResponse,
     UpdateQuantityRequest,
 )
+from app.schemas.user_schemas import UserResponse
 from app.services.cart_service import Cart_Service
 from app.services.user_service import UserServices
-from app.schemas.user_schemas import UserResponse
 
 cart_router = APIRouter()
 
