@@ -18,6 +18,8 @@ def get_llm() -> ChatOpenAI:
         model=os.getenv("LLM_MODEL", "openrouter/free"),
         api_key=os.getenv("LLM_API_KEY"),
         base_url=os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1"),
+        temperature=0,
+        streaming=True,
         default_headers={
             "X-Title": "Agentic Ecommerce",
         },

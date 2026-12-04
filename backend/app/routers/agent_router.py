@@ -1,8 +1,10 @@
+import json
 import os
 import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import StreamingResponse
 from jose import JWTError, jwt
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
@@ -13,6 +15,20 @@ from app.models.sqlalchemy import User
 from app.services.user_service import ALGORITHM, SECRET_KEY
 
 agent_router = APIRouter(prefix="/agent", tags=["AI Agent"])
+
+
+TOOL_STATUS_LABELS = {
+    "search_products": "Searching product catalog...",
+    "get_product_details": "Checking product details & reviews...",
+    "view_cart": "Checking your cart...",
+    "add_to_cart": "Adding item to your cart...",
+    "remove_from_cart": "Updating your cart...",
+    "checkout_cart": "Processing your order...",
+    "get_my_orders": "Fetching your order history...",
+    "get_sales_summary": "Calculating store sales metrics...",
+    "get_top_selling_products": "Ranking best-selling products...",
+    "get_low_stock_products": "Scanning inventory levels...",
+}
 
 
 class ChatRequest(BaseModel):
@@ -63,17 +79,11 @@ def _is_admin_user(user: User | None) -> bool:
     return "admin" in user.email.lower()
 
 
-@agent_router.post("/chat", response_model=ChatResponse)
-async def chat_with_agent(
-    request: ChatRequest,
-    authorization: str | None = Header(default=None),
-):
-    user = _resolve_authenticated_user(authorization=authorization)
-
+def _authorize_request(request: ChatRequest, authorization: str | None):
+    user = _resolve_authenticated_user(authorization)
     effective_role: Literal["customer", "admin"] = "customer"
-
     if request.role == "admin":
-        if not _is_admin_user(user=user):
+        if not _is_admin_user(user):
             raise HTTPException(
                 status_code=403,
                 detail="Admin mode requires logging in with an authorized admin account.",
@@ -82,7 +92,17 @@ async def chat_with_agent(
 
     effective_user_id = str(user.uuid) if user else "guest"
     thread_id = request.thread_id or str(uuid.uuid4())
+    return user, effective_role, effective_user_id, thread_id
 
+
+@agent_router.post("/chat", response_model=ChatResponse)
+async def chat_with_agent(
+    request: ChatRequest,
+    authorization: str | None = Header(default=None),
+):
+    user, effective_role, effective_user_id, thread_id = _authorize_request(
+        request, authorization
+    )
     try:
         config = {
             "configurable": {
@@ -104,3 +124,59 @@ async def chat_with_agent(
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Agent error: {e!s}")
+
+
+@agent_router.post("/chat/stream")
+async def stream_chat_with_agent(
+    request: ChatRequest,
+    authorization: str | None = Header(default=None),
+):
+    _, effective_role, effective_user_id, thread_id = _authorize_request(
+        request, authorization
+    )
+
+    async def event_generator():
+        def sse(payload: dict) -> str:
+            return f"data: {json.dumps(payload)}\n\n"
+
+        yield sse({"type": "meta", "thread_id": thread_id, "role": effective_role})
+
+        config = {
+            "configurable": {
+                "thread_id": thread_id,
+                "user_id": effective_user_id,
+                "role": effective_role,
+            }
+        }
+
+        try:
+            async for event in agent_graph.astream_events(
+                {"messages": [HumanMessage(content=request.message)]},
+                config=config,
+                version="v2",
+            ):
+                kind = event.get("event")
+
+                if kind == "on_tool_start":
+                    tool_name = event.get("name", "")
+                    label = TOOL_STATUS_LABELS.get(tool_name, f"Running {tool_name}...")
+                    yield sse({"type": "status", "text": label})
+
+                elif kind == "on_chat_model_stream":
+                    chunk = event.get("data", {}).get("chunk")
+                    if chunk and isinstance(chunk.content, str) and chunk.content:
+                        yield sse({"type": "token", "text": chunk.content})
+
+            yield sse({"type": "done"})
+        except Exception as e:
+            yield sse({"type": "error", "text": f"Agent error: {e!s}"})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
