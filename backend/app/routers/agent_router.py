@@ -1,11 +1,16 @@
+import os
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
+from jose import JWTError, jwt
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
 from app.agent.graph import agent_graph
+from app.db import get_db_session
+from app.models.sqlalchemy import User
+from app.services.user_service import ALGORITHM, SECRET_KEY
 
 agent_router = APIRouter(prefix="/agent", tags=["AI Agent"])
 
@@ -20,17 +25,69 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     role: str
+    user_email: str | None = None
     thread_id: str
 
 
-@agent_router.post("/chat", response_model=ChatResponse)
-async def chat_with_agent(request: ChatRequest):
+def _resolve_authenticated_user(authorization: str | None) -> User | None:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        return None
     try:
-        thread_id = request.thread_id or str(uuid.uuid4())
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_uuid = payload.get("sub")
+        if not user_uuid:
+            return None
+    except JWTError:
+        return None
+
+    db = get_db_session()
+    try:
+        return db.query(User).filter(User.uuid == uuid.UUID(str(user_uuid))).first()
+    except Exception:
+        return None
+    finally:
+        db.close()
+
+
+def _is_admin_user(user: User | None) -> bool:
+    if not user:
+        return False
+    raw_admins = os.getenv("ADMIN_EMAILS", "")
+    admin_emails = {e.strip().lower() for e in raw_admins.split(",") if e.strip()}
+
+    if admin_emails:
+        return user.email.lower() in admin_emails
+    return "admin" in user.email.lower()
+
+
+@agent_router.post("/chat", response_model=ChatResponse)
+async def chat_with_agent(
+    request: ChatRequest,
+    authorization: str | None = Header(default=None),
+):
+    user = _resolve_authenticated_user(authorization=authorization)
+
+    effective_role: Literal["customer", "admin"] = "customer"
+
+    if request.role == "admin":
+        if not _is_admin_user(user=user):
+            raise HTTPException(
+                status_code=403,
+                detail="Admin mode requires logging in with an authorized admin account.",
+            )
+        effective_role = "admin"
+
+    effective_user_id = str(user.uuid) if user else "guest"
+    thread_id = request.thread_id or str(uuid.uuid4())
+
+    try:
         config = {
             "configurable": {
-                "user_id": request.user_id,
-                "role": request.role,
+                "user_id": effective_user_id,
+                "role": effective_role,
                 "thread_id": thread_id,
             }
         }
@@ -39,6 +96,11 @@ async def chat_with_agent(request: ChatRequest):
             config=config,
         )
         reply_text = result["messages"][-1].content
-        return ChatResponse(reply=reply_text, role=request.role, thread_id=thread_id)
+        return ChatResponse(
+            reply=reply_text,
+            role=effective_role,
+            user_email=user.email if user else None,
+            thread_id=thread_id,
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Agent error: {e!s}")
