@@ -72,6 +72,8 @@ interface IGetProductList {
   type?: string;
   sale?: boolean;
   sort?: string;
+  color?: string;
+  fit?: string;
 }
 
 export const getProductList = async ({
@@ -81,6 +83,8 @@ export const getProductList = async ({
   type,
   sale,
   sort,
+  color,
+  fit,
 }: IGetProductList) => {
   try {
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
@@ -88,6 +92,8 @@ export const getProductList = async ({
     if (type) params.set("type", type);
     if (sale) params.set("sale", "true");
     if (sort) params.set("sort", sort);
+    if (color) params.set("color", color);
+    if (fit) params.set("fit", fit);
     const response = await fetch(
       `${BACKEND_URL}/products?${params.toString()}`
     ).then((res) => {
