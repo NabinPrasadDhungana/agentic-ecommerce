@@ -1,6 +1,5 @@
 import os
 
-from agent.tools import ADMIN_TOOLS, CUSTOMER_TOOLS
 from dotenv import load_dotenv
 from langchain_core.messages import SystemMessage
 from langchain_core.runnables import RunnableConfig
@@ -8,6 +7,8 @@ from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
+
+from app.agent.tools import ADMIN_TOOLS, CUSTOMER_TOOLS
 
 load_dotenv()
 
