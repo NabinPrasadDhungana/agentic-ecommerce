@@ -214,6 +214,7 @@ class Cart_Service:
                     order_id=order.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
+                    unit_price=item.price,
                 )
             )
             item.product_size.stock_quantity -= item.quantity
@@ -241,12 +242,7 @@ class Cart_Service:
             items = []
             for oi in order.items:
                 product = oi.product
-                # OrderItem stores no unit price, so totals use current prices.
-                unit = (
-                    float(product.sale_price)
-                    if product.sale_price is not None
-                    else float(product.price)
-                )
+                unit = float(oi.unit_price)
                 items.append(
                     OrderItemResponse(
                         product_id=oi.product_id,
