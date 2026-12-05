@@ -167,6 +167,12 @@ async def stream_chat_with_agent(
                     if chunk and isinstance(chunk.content, str) and chunk.content:
                         yield sse({"type": "token", "text": chunk.content})
 
+                elif kind == "on_chain_end" and event.get("name") == "guardrail":
+                    output = event.get("data", {}).get("output") or {}
+                    msgs = output.get("messages") or []
+                    if msgs and getattr(msgs[-1], "content", None):
+                        yield sse({"type": "token", "text": msgs[-1].content})
+
             yield sse({"type": "done"})
         except Exception as e:
             yield sse({"type": "error", "text": f"Agent error: {e!s}"})

@@ -30,13 +30,13 @@ function FormattedMessage({
   onNavigateProduct: (productId: string) => void;
 }) {
   const renderInline = (line: string, keyPrefix: string) => {
-    const parts = line.split(/(\[[^\]]+\]\(\/products\/[^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+    const parts = line.split(/(\*\*\[[^\]]+\]\(\/products\/[^)]+\)\*\*|\[[^\]]+\]\(\/products\/[^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
     return parts.map((part, idx) => {
       const key = `${keyPrefix}-${idx}`;
       if (!part) return null;
 
-      // Markdown product link: [Canvas Slip-Ons](/products/canvas-slip-ons)
-      const linkMatch = part.match(/^\[([^\]]+)\]\(\/products\/([^)]+)\)$/);
+      const cleanLink = part.replace(/^\*\*|\*\*$/g, "");
+      const linkMatch = cleanLink.match(/^\[([^\]]+)\]\(\/products\/([^)]+)\)$/);
       if (linkMatch) {
         const [, label, slug] = linkMatch;
         return (
