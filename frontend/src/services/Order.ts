@@ -4,6 +4,7 @@ export interface IOrderItem {
   product_id: number;
   slug: string | null;
   product_name: string;
+  image_url: string | null;
   quantity: number;
   unit_price: number;
   line_total: number;

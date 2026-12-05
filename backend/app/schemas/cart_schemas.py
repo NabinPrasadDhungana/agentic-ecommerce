@@ -107,6 +107,9 @@ class OrderItemResponse(BaseModel):
     product_id: int = Field(..., json_schema_extra={"example": 49})
     slug: str | None = Field(None, json_schema_extra={"example": "slim-fit-chinos"})
     product_name: str = Field(..., json_schema_extra={"example": "Slim Fit Chinos"})
+    image_url: str | None = Field(
+        None, json_schema_extra={"example": "https://picsum.photos/seed/x/600/400"}
+    )
     quantity: int = Field(..., gt=0, json_schema_extra={"example": 2})
     unit_price: float = Field(..., gt=0, json_schema_extra={"example": 29.99})
     line_total: float = Field(..., ge=0, json_schema_extra={"example": 59.98})

@@ -252,6 +252,7 @@ class Cart_Service:
                         product_id=oi.product_id,
                         slug=product.slug,
                         product_name=product.product_name,
+                        image_url=product.image_url,
                         quantity=oi.quantity,
                         unit_price=unit,
                         line_total=round(unit * oi.quantity, 2),
