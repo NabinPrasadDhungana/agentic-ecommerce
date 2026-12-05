@@ -1,7 +1,8 @@
 import os
+import re
 
 from dotenv import load_dotenv
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import MemorySaver
@@ -11,6 +12,14 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from app.agent.tools import ADMIN_TOOLS, CUSTOMER_TOOLS
 
 load_dotenv()
+
+
+OFF_TOPIC_PATTERNS = re.compile(
+    r"\b(write (me )?(an? )?(essay|poem|story|code|script|song|article)|"
+    r"solve (this )?(math|equation|integral)|translate|homework|"
+    r"capital of|who won|weather in|recipe for|joke)\b",
+    re.IGNORECASE,
+)
 
 
 def get_llm() -> ChatOpenAI:
@@ -28,6 +37,31 @@ def get_llm() -> ChatOpenAI:
 
 def _tools_for_role(role: str):
     return ADMIN_TOOLS if role == "admin" else CUSTOMER_TOOLS
+
+
+def guardrail_node(state: MessagesState):
+    last_msg = state["messages"][-1]
+    if isinstance(last_msg, HumanMessage) and OFF_TOPIC_PATTERNS.search(
+        last_msg.content
+    ):
+        return {
+            "messages": [
+                AIMessage(
+                    content=(
+                        "I'm your Agentic Ecommerce Assistant, so I can only help with shopping, "
+                        "products, orders, your cart, or store operations. "
+                        "How can I assist you with the store today?"
+                    )
+                )
+            ]
+        }
+
+
+def route_after_guardrail(state: MessagesState):
+    last_msg = state["messages"][-1]
+    if isinstance(last_msg, AIMessage):
+        return END
+    return "agent"
 
 
 async def agent_node(state: MessagesState, config: RunnableConfig):
@@ -69,8 +103,17 @@ builder = StateGraph(MessagesState)
 
 builder.add_node("agent", agent_node)
 builder.add_node("tool_node", tool_router_node)
+builder.add_node("guardrail", guardrail_node)
 
-builder.add_edge(START, "agent")
+builder.add_edge(START, "guardrail")
+builder.add_conditional_edges(
+    "guardrail",
+    route_after_guardrail,
+    {
+        "agent": "agent",
+        END: END,
+    },
+)
 builder.add_conditional_edges(
     "agent", tools_condition, {"tools": "tool_node", END: END}
 )
