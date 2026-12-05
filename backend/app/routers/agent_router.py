@@ -28,6 +28,7 @@ TOOL_STATUS_LABELS = {
     "get_sales_summary": "Calculating store sales metrics...",
     "get_top_selling_products": "Ranking best-selling products...",
     "get_low_stock_products": "Scanning inventory levels...",
+    "search_store_policies": "Checking store policies...",
 }
 
 

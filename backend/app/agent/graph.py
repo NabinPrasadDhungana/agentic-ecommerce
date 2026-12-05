@@ -78,6 +78,7 @@ async def agent_node(state: MessagesState, config: RunnableConfig):
             "its products, sizes, reviews, shopping cart, customer orders, or store analytics/operations. "
             "If the user asks for general knowledge, essays, coding, math, creative writing, or anything "
             "unrelated to the store, politely refuse in one sentence and ask how you can help with the store."
+            "Use search_store_policies whenever a customer asks about returns, exchanges, shipping costs/delivery times, sizing fit, payment methods, warranties, or store hours. Ground policy answers strictly in the retrieved policy text."
         )
     else:
         system_prompt = (
@@ -92,6 +93,7 @@ async def agent_node(state: MessagesState, config: RunnableConfig):
             f"its products, sizes, reviews, shopping cart, customer orders, or store analytics/operations. "
             f"If the user asks for general knowledge, essays, coding, math, creative writing, or anything "
             f"unrelated to the store, politely refuse in one sentence and ask how you can help with the store."
+            f"Use search_store_policies whenever a customer asks about returns, exchanges, shipping costs/delivery times, sizing fit, payment methods, warranties, or store hours. Ground policy answers strictly in the retrieved policy text."
         )
 
     tools = _tools_for_role(role=role)
