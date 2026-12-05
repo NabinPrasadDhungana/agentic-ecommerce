@@ -1,7 +1,7 @@
 # E-commerce Project
 
 ## Introduction
-An e-commerce application with an integrated **AI shopping assistant**. Customers can browse products, manage a cart, check out, and review their order history — all of it conversable through an AI agent that can search the catalog, manipulate the cart, place orders, and answer store-policy questions. The project is built with React on the frontend and FastAPI on the backend, backed by PostgreSQL, with CI/CD via GitHub Actions, containerization through Docker, and automatic server updates with Watchtower.
+An e-commerce application with an integrated **AI shopping assistant**. Customers can browse products, manage a cart, check out, and review their order history, all of it conversable through an AI agent that can search the catalog, manipulate the cart, place orders, and answer store-policy questions. The project is built with React on the frontend and FastAPI on the backend, backed by PostgreSQL, with CI/CD via GitHub Actions, containerization through Docker, and automatic server updates with Watchtower.
 
 ## Technologies Used
 - **Frontend**: React (Create React App), MaterialUI, Tailwind CSS
@@ -17,15 +17,15 @@ An e-commerce application with an integrated **AI shopping assistant**. Customer
 - **User Registration and Authentication**: Register and log in with JWT-based auth.
 - **Product Catalog**: Browse and search products, pick sizes with live stock counts, and read/write reviews.
 - **Shopping Cart**: Add, update, and remove items; see subtotal, tax, and total before checkout.
-- **Order History**: A dedicated page listing every order newest-first, with product thumbnails, quantities, and totals — item prices are **frozen at purchase time** and never drift when catalog prices change.
+- **Order History**: A dedicated page listing every order newest-first, with product thumbnails, quantities, and totals, item prices are **frozen at purchase time** and never drift when catalog prices change.
 - **AI Shopping Assistant (customer mode)**: A chat widget backed by a LangGraph agent with tools for product search, product details, cart view/add/remove, checkout, order history, and **store-policy Q&A** (RAG over `store_policies.md` using embeddings with a BM25 fallback). Product links in replies navigate the storefront, responses stream live, and an off-topic **guardrail node** refuses non-shopping prompts.
-- **AI Store Analytics (admin mode)**: Users listed in `ADMIN_EMAILS` get admin tools in the same widget — sales summary, top-selling products, and low-stock alerts.
+- **AI Store Analytics (admin mode)**: Users listed in `ADMIN_EMAILS` get admin tools in the same widget, sales summary, top-selling products, and low-stock alerts.
 
 ## Architecture Overview
 - **Frontend**: React SPA talking to the backend API over HTTP; the agent chat widget supports both plain and streaming responses.
 - **Backend**: FastAPI serving REST endpoints for products, cart, checkout, orders, auth, and the agent (`/agent/chat`, `/agent/chat/stream`).
-- **Agent graph**: A guardrail node first classifies the prompt — unrelated input is refused; otherwise an agent node loops over tools (products, cart, orders, policies) until it can answer, with answers grounded in retrieved tool output.
-- **Policy RAG**: `backend/app/agent/knowledge/store_policies.md` is split into sections, embedded via OpenRouter, and retrieved by cosine similarity — falling back to BM25 if the embedding API is unavailable.
+- **Agent graph**: A guardrail node first classifies the prompt, unrelated input is refused; otherwise an agent node loops over tools (products, cart, orders, policies) until it can answer, with answers grounded in retrieved tool output.
+- **Policy RAG**: `backend/app/agent/knowledge/store_policies.md` is split into sections, embedded via OpenRouter, and retrieved by cosine similarity, falling back to BM25 if the embedding API is unavailable.
 - **Database**: PostgreSQL stores products, users, carts, and orders. Schema is created by `seed.py`/`create_all`, with Alembic migrations available under `backend/alembic/`.
 - **Deployment**: GitHub Actions builds Docker images for frontend, backend, and Nginx on pushes to `main`, pushes them to Docker Hub, and Watchtower on the host pulls updates and restarts containers.
 
@@ -57,7 +57,7 @@ Create `backend/.env`:
 | `EMBEDDING_MODEL` | Embedding model for policy RAG |
 | `ADMIN_EMAILS` | Comma-separated emails that get admin agent tools |
 
-Seed demo data (optional — products, users, reviews, carts):
+Seed demo data (optional, products, users, reviews, carts):
 ```bash
 env/bin/python seed.py
 ```
