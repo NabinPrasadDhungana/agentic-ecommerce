@@ -10,6 +10,7 @@ import Products from "./pages/product/Products";
 import ProductPage from "./pages/product/ProductPage";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
+import Orders from "./pages/order/Orders";
 import { ICartContext, ICartItem } from './types/CartTypes';
 import { getCart } from "./services/Cart";
 
@@ -40,6 +41,7 @@ function App() {
             <Route path="/register" element={<Register />}></Route>
             <Route path="/login" element={<Login />}></Route>
             <Route path="/products" element={<Products />}></Route>
+            <Route path="/orders" element={<Orders />}></Route>
             <Route
               path="/products/:productID/"
               element={<ProductPage />}

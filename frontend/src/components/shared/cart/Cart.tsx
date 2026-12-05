@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
@@ -25,6 +26,7 @@ export default function Cart() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [order, setOrder] = useState<ICheckoutResult | null>(null);
+  const navigate = useNavigate();
 
   // Refresh from the server whenever the drawer opens
   useEffect(() => {
@@ -180,6 +182,17 @@ export default function Cart() {
 
         {order && (
           <Box sx={{ padding: 4, position: "absolute", bottom: 0, left: 0, width: "100%" }}>
+            <Button
+              variant="contained"
+              fullWidth
+              sx={{ mb: 1 }}
+              onClick={() => {
+                setOpen(false);
+                navigate("/orders");
+              }}
+            >
+              View my orders
+            </Button>
             <Button variant="outlined" fullWidth onClick={() => setOrder(null)}>
               Continue shopping
             </Button>

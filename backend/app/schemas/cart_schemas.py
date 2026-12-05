@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -99,3 +101,22 @@ class CheckoutResponse(BaseModel):
     order_id: int = Field(..., json_schema_extra={"example": 31})
     item_count: int = Field(..., json_schema_extra={"example": 3})
     total: float = Field(..., json_schema_extra={"example": 157.5})
+
+
+class OrderItemResponse(BaseModel):
+    product_id: int = Field(..., json_schema_extra={"example": 49})
+    slug: str | None = Field(None, json_schema_extra={"example": "slim-fit-chinos"})
+    product_name: str = Field(..., json_schema_extra={"example": "Slim Fit Chinos"})
+    quantity: int = Field(..., gt=0, json_schema_extra={"example": 2})
+    unit_price: float = Field(..., gt=0, json_schema_extra={"example": 29.99})
+    line_total: float = Field(..., ge=0, json_schema_extra={"example": 59.98})
+
+
+class OrderResponse(BaseModel):
+    id: int = Field(..., json_schema_extra={"example": 31})
+    created_at: datetime = Field(
+        ..., json_schema_extra={"example": "2026-12-05T10:30:00Z"}
+    )
+    item_count: int = Field(..., ge=0, json_schema_extra={"example": 3})
+    total: float = Field(..., ge=0, json_schema_extra={"example": 157.5})
+    items: list[OrderItemResponse] = Field(default_factory=list)

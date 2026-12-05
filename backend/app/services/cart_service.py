@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import HTTPException
 
 from app.db import get_db_session
@@ -10,7 +12,13 @@ from app.models.sqlalchemy import (
     ProductSize,
     User,
 )
-from app.schemas.cart_schemas import CartBase, CartItemBase, CheckoutResponse
+from app.schemas.cart_schemas import (
+    CartBase,
+    CartItemBase,
+    CheckoutResponse,
+    OrderItemResponse,
+    OrderResponse,
+)
 
 # Matches the 7% the cart drawer already displays.
 TAX_RATE = 0.07
@@ -217,3 +225,45 @@ class Cart_Service:
             item_count=sum(i.quantity for i in items),
             total=response.total,
         )
+
+    @staticmethod
+    def get_orders(user) -> list[OrderResponse]:
+        user = _resolve(user)
+        orders = (
+            db.query(Order)
+            .filter(Order.user_id == user.uuid)
+            .order_by(Order.created_at.desc())
+            .limit(50)
+            .all()
+        )
+        result = []
+        for order in orders:
+            items = []
+            for oi in order.items:
+                product = oi.product
+                # OrderItem stores no unit price, so totals use current prices.
+                unit = (
+                    float(product.sale_price)
+                    if product.sale_price is not None
+                    else float(product.price)
+                )
+                items.append(
+                    OrderItemResponse(
+                        product_id=oi.product_id,
+                        slug=product.slug,
+                        product_name=product.product_name,
+                        quantity=oi.quantity,
+                        unit_price=unit,
+                        line_total=round(unit * oi.quantity, 2),
+                    )
+                )
+            result.append(
+                OrderResponse(
+                    id=order.id,
+                    created_at=order.created_at or datetime.now(UTC),
+                    item_count=sum(i.quantity for i in items),
+                    total=round(sum(i.line_total for i in items), 2),
+                    items=items,
+                )
+            )
+        return result

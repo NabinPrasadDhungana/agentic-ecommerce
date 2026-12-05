@@ -15,6 +15,7 @@ export default function SubNav() {
     <nav id="sub-nav">
       <ul>
         <li>{!loggedIn && <Link to="/register">Register</Link>}</li>
+        <li>{loggedIn && <Link to="/orders">Orders</Link>}</li>
         <li>Free Shipping on Orders Over US$ 100</li>
         <div className="flex gap-4">
           <li>
