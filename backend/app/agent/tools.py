@@ -4,6 +4,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from sqlalchemy import func, or_
 
+from app.agent.rag import policy_rag_store
 from app.db import get_db_session
 from app.models.sqlalchemy import (
     Cart,
@@ -451,6 +452,12 @@ def get_low_stock_products(threshold: int = 5) -> str:
         db.close()
 
 
+@tool
+def search_store_policies(question: str) -> str:
+    """Search official store policies for returns, exchanges, refunds, shipping rates/times, sizing, payment methods, promo codes, warranty, or customer support hours."""
+    return policy_rag_store.retrieve(question, top_k=2)
+
+
 CUSTOMER_TOOLS = [
     search_products,
     get_product_details,
@@ -459,6 +466,7 @@ CUSTOMER_TOOLS = [
     remove_from_cart,
     checkout_cart,
     get_my_orders,
+    search_store_policies,
 ]
 
 ADMIN_TOOLS = [
