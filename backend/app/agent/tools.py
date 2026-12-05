@@ -301,6 +301,7 @@ def checkout_cart(config: RunnableConfig) -> str:
                     order_id=order.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
+                    unit_price=item.price,
                 )
             )
             if item.product_size:
@@ -335,9 +336,8 @@ def get_my_orders(config: RunnableConfig) -> str:
             order_total = 0.0
             item_parts = []
             for oi in o.items:
+                order_total += oi.unit_price * oi.quantity
                 if oi.product:
-                    unit_p = _effective_price(oi.product)
-                    order_total += unit_p * oi.quantity
                     item_parts.append(f"{oi.product.product_name} x{oi.quantity}")
                 else:
                     item_parts.append(f"Product #{oi.product_id} x{oi.quantity}")

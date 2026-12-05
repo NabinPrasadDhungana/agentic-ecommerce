@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from app.db import Base
-from sqlalchemy import Column, DateTime, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, relationship
 
@@ -30,6 +30,7 @@ class OrderItem(Base):
     order_id = Column("order_id", Integer, ForeignKey("orders.id"))
     product_id = Column("product_id", Integer, ForeignKey("products.id"))
     quantity = Column("quantity", Integer, nullable=False)
+    unit_price = Column("unit_price", Float, nullable=False)
 
     order = relationship("Order", back_populates="items")
     product = relationship("Product")

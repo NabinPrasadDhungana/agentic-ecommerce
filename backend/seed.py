@@ -543,6 +543,7 @@ def seed_orders(db, users: list, products: list) -> None:
                     order=order,
                     product=product,
                     quantity=rng.randint(1, 3),
+                    unit_price=product.sale_price or product.price,
                 )
             )
 
