@@ -1,40 +1,117 @@
 # E-commerce Project
 
 ## Introduction
-This is an e-commerce project built using React as the frontend, MaterialUI and Tailwind CSS for styling, and FastAPI as the backend. The project also utilizes PostgreSQL as the database, and incorporates CI/CD concepts with containerization, deployment pipelines through GitHub Actions, and automatic image updates on the host server using Watchtower.
+An e-commerce application with an integrated **AI shopping assistant**. Customers can browse products, manage a cart, check out, and review their order history — all of it conversable through an AI agent that can search the catalog, manipulate the cart, place orders, and answer store-policy questions. The project is built with React on the frontend and FastAPI on the backend, backed by PostgreSQL, with CI/CD via GitHub Actions, containerization through Docker, and automatic server updates with Watchtower.
 
 ## Technologies Used
-- **Frontend**: React, MaterialUI, Tailwind CSS
-- **Backend**: FastAPI (Python)
+- **Frontend**: React (Create React App), MaterialUI, Tailwind CSS
+- **Backend**: FastAPI (Python), SQLAlchemy, Alembic
+- **AI Agent**: LangChain, LangGraph, OpenRouter (LLM + embeddings)
 - **Database**: PostgreSQL
-- **Containerization**: Docker
+- **Tooling**: pre-commit (ruff, mypy), pytest
+- **Containerization**: Docker, Nginx
 - **CI/CD**: GitHub Actions, Docker Hub
-- **Reverse Proxy**: Nginx
 - **Automatic Updates**: Watchtower
 
 ## Features
-- **User Registration and Authentication**: Customers can register and log in to the platform.
-- **Product Catalog**: Customers can browse and search for products.
-- **Shopping Cart**: Customers can add products to their cart and proceed to checkout.
-- **Order Management**: Customers can view their order history and track the status of their orders.
-- **Admin Panel**: Admins can manage products, orders, and user accounts.
+- **User Registration and Authentication**: Register and log in with JWT-based auth.
+- **Product Catalog**: Browse and search products, pick sizes with live stock counts, and read/write reviews.
+- **Shopping Cart**: Add, update, and remove items; see subtotal, tax, and total before checkout.
+- **Order History**: A dedicated page listing every order newest-first, with product thumbnails, quantities, and totals — item prices are **frozen at purchase time** and never drift when catalog prices change.
+- **AI Shopping Assistant (customer mode)**: A chat widget backed by a LangGraph agent with tools for product search, product details, cart view/add/remove, checkout, order history, and **store-policy Q&A** (RAG over `store_policies.md` using embeddings with a BM25 fallback). Product links in replies navigate the storefront, responses stream live, and an off-topic **guardrail node** refuses non-shopping prompts.
+- **AI Store Analytics (admin mode)**: Users listed in `ADMIN_EMAILS` get admin tools in the same widget — sales summary, top-selling products, and low-stock alerts.
 
 ## Architecture Overview
-- **Frontend**: The frontend is built using React, with MaterialUI and Tailwind CSS for styling. It communicates with the backend API using HTTP requests.
-- **Backend**: The backend is built using FastAPI, a Python web framework that provides a robust and scalable API.
-- **Database**: The project uses PostgreSQL as the database to store product information, user accounts, and order details.
-- **Containerization**: Both the frontend and backend components are containerized using Docker, making it easier to package and deploy the application.
-- **CI/CD**: The project uses GitHub Actions to automate the build and deployment process. Whenever changes are pushed to the repository, GitHub Actions builds the Docker images and pushs them to Docker Hub.
-- **Automatic Updates**: Watchtower is used to monitor the Docker Hub repository for updates to the application's Docker images. When a new image is available, Watchtower automatically pulls the updated image and restarts the containers on the host server.
+- **Frontend**: React SPA talking to the backend API over HTTP; the agent chat widget supports both plain and streaming responses.
+- **Backend**: FastAPI serving REST endpoints for products, cart, checkout, orders, auth, and the agent (`/agent/chat`, `/agent/chat/stream`).
+- **Agent graph**: A guardrail node first classifies the prompt — unrelated input is refused; otherwise an agent node loops over tools (products, cart, orders, policies) until it can answer, with answers grounded in retrieved tool output.
+- **Policy RAG**: `backend/app/agent/knowledge/store_policies.md` is split into sections, embedded via OpenRouter, and retrieved by cosine similarity — falling back to BM25 if the embedding API is unavailable.
+- **Database**: PostgreSQL stores products, users, carts, and orders. Schema is created by `seed.py`/`create_all`, with Alembic migrations available under `backend/alembic/`.
+- **Deployment**: GitHub Actions builds Docker images for frontend, backend, and Nginx on pushes to `main`, pushes them to Docker Hub, and Watchtower on the host pulls updates and restarts containers.
 
+## Getting Started
+
+### Prerequisites
+- Python 3.14+
+- Node.js 22+
+- PostgreSQL running locally (or a connection string to one)
+
+### Backend
+```bash
+cd backend
+python -m venv env
+env/bin/pip install -r requirements.txt
+```
+
+Create `backend/.env`:
+
+| Variable | Purpose |
+|---|---|
+| `POSTGRES_USER` | Database username |
+| `POSTGRES_PASSWORD` | Database password |
+| `POSTGRES_HOST` | Database host (e.g. `localhost`) |
+| `POSTGRES_DB` | Database name |
+| `LLM_API_KEY` | OpenRouter API key for the agent |
+| `LLM_BASE_URL` | LLM gateway base URL (e.g. `https://openrouter.ai/api/v1`) |
+| `LLM_MODEL` | Chat model for the agent |
+| `EMBEDDING_MODEL` | Embedding model for policy RAG |
+| `ADMIN_EMAILS` | Comma-separated emails that get admin agent tools |
+
+Seed demo data (optional — products, users, reviews, carts):
+```bash
+env/bin/python seed.py
+```
+Seeded demo users share the password `Password123!` (e.g. `alex.morgan@example.com`).
+
+Run the API (http://localhost:8000, auto-reloads on change):
+```bash
+env/bin/python main.py
+```
+
+### Frontend
+```bash
+cd frontend
+npm ci
+```
+
+Ensure `frontend/.env` points at the API:
+```
+REACT_APP_BACKEND_URL=http://localhost:8000
+```
+
+Start the dev server (http://localhost:3000):
+```bash
+npm start
+```
+
+### Code Quality
+Pre-commit hooks (ruff check/format, mypy, whitespace) run on every commit:
+```bash
+pre-commit install
+pre-commit run --all-files
+```
+
+## API Overview
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/register` | Create an account |
+| POST | `/token` | Log in, returns a JWT |
+| GET | `/products` | List/search products |
+| GET | `/products/{slug}` | Product details with sizes and stock |
+| GET/POST | `/product/{slug}/review` | Read/write reviews |
+| GET | `/cart` | Current user's cart |
+| POST | `/cart` | Add an item |
+| PUT/DELETE | `/cart/{item_id}` | Update quantity / remove |
+| GET | `/cart/price` | Subtotal, tax, total |
+| POST | `/checkout` | Convert cart to an order (stock validated) |
+| GET | `/orders` | Order history, newest first |
+| POST | `/agent/chat` | Chat with the AI agent |
+| POST | `/agent/chat/stream` | Streaming agent responses |
 
 ## Deployment
-The project uses GitHub Actions to automate the build and deployment process. Whenever changes are pushed to the repository, GitHub Actions will:
-1. Build the Docker images for the frontend and backend.
-2. Push the images to Docker Hub.
-3. Update the Docker containers on the host server using Watchtower.
+On pushes to `main`, GitHub Actions:
+1. Builds the Docker images for the frontend, backend, and Nginx.
+2. Pushes them to Docker Hub.
+3. Watchtower on the host server pulls the new images and restarts the containers.
 
-The host server must have Docker and Watchtower installed to automatically pull the updated images and restart the containers.
-
-## License
-This project is licensed under the [MIT License](LICENSE).
+The host server must have Docker and Watchtower installed. Runtime configuration lives in `.env.docker` files referenced by `docker-compose.yml`.
