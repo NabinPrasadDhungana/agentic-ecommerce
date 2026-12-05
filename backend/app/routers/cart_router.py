@@ -4,6 +4,7 @@ from app.schemas.cart_schemas import (
     AddToCartRequest,
     CartBase,
     CheckoutResponse,
+    OrderResponse,
     UpdateQuantityRequest,
 )
 from app.schemas.user_schemas import UserResponse
@@ -57,3 +58,9 @@ def remove_from_user_cart(cart_item_id: int, user: UserResponse = CurrentUser):
 def checkout(user: UserResponse = CurrentUser):
     """Turn the cart into an order and decrement stock."""
     return Cart_Service.checkout(user)
+
+
+@cart_router.get("/orders", response_model=list[OrderResponse])
+def get_order_history(user: UserResponse = CurrentUser):
+    """Return the logged-in user's orders, newest first."""
+    return Cart_Service.get_orders(user)
