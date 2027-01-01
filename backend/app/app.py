@@ -1,7 +1,10 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_pagination import add_pagination
 
+from app.agent.router_model import laya_router
 from app.db import create_tables
 from app.routers.agent_router import agent_router
 from app.routers.auth_router import router as auth_router
@@ -19,6 +22,14 @@ Capabilities:
 * **Admin Inventory & Sales Analytics** (Role-Scoped AI Assistant)
 """
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    laya_router.load()
+    yield
+    laya_router.release()
+
+
 app = FastAPI(
     title="Agentic E-Commerce API",
     description=description,
@@ -27,6 +38,7 @@ app = FastAPI(
         "name": "Nabin Prasad Dhungana",
     },
     root_path="/api",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

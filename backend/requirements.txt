@@ -172,3 +172,4 @@ virtualenv==21.15.14
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.25.0
+laya==0.6.0
