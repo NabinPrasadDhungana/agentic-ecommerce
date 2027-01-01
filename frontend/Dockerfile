@@ -1,8 +1,7 @@
 FROM node:24-alpine AS builder
 
 ARG REACT_APP_BACKEND_URL
-
-ENV REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL
+ARG REACT_APP_AWS_S3_BASE_URL
 
 WORKDIR /app
 
@@ -11,7 +10,9 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run build
+RUN if [ -z "${REACT_APP_BACKEND_URL}" ]; then unset REACT_APP_BACKEND_URL; fi \
+    && if [ -z "${REACT_APP_AWS_S3_BASE_URL}" ]; then unset REACT_APP_AWS_S3_BASE_URL; fi \
+    && npm run build
 
 FROM nginx:stable-alpine
 

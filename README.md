@@ -34,7 +34,15 @@ An e-commerce application with an integrated **AI shopping assistant**. Customer
 ### Prerequisites
 - Python 3.14+
 - Node.js 22+
-- PostgreSQL running locally (or a connection string to one)
+- PostgreSQL running locally, or Docker Compose (which runs PostgreSQL in a container)
+
+### Docker Compose
+Configure the existing `frontend/.env` with the frontend build-time variables (`REACT_APP_BACKEND_URL`, `REACT_APP_AWS_S3_BASE_URL`), and `backend/.env` (or `backend/.env.docker`) with the database and LLM variables listed under [Backend](#backend). Then start the stack:
+```bash
+docker compose up -d --build
+```
+
+The frontend Docker build reads `frontend/.env`, while the backend and PostgreSQL containers load `backend/.env` (with Compose overriding `POSTGRES_HOST=postgres` and `POSTGRES_PORT=5432` for the backend). This starts PostgreSQL (`postgres:16-alpine`), the backend, frontend, Nginx, pgAdmin, and Watchtower. PostgreSQL waits for a healthy database before the backend starts. On the host, PostgreSQL is exposed on `localhost:5433` by default so it does not conflict with a local PostgreSQL instance; override this with `POSTGRES_HOST_PORT`. You can also override the pgAdmin login with `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD`.
 
 ### Backend
 ```bash
@@ -49,7 +57,8 @@ Create `backend/.env`:
 |---|---|
 | `POSTGRES_USER` | Database username |
 | `POSTGRES_PASSWORD` | Database password |
-| `POSTGRES_HOST` | Database host (e.g. `localhost`) |
+| `POSTGRES_HOST` | Database host (e.g. `localhost`; Compose overrides to `postgres`) |
+| `POSTGRES_PORT` | Database port (defaults to `5432`; Compose overrides to `5432`) |
 | `POSTGRES_DB` | Database name |
 | `LLM_API_KEY` | OpenRouter API key for the agent |
 | `LLM_BASE_URL` | LLM gateway base URL (e.g. `https://openrouter.ai/api/v1`) |
@@ -74,9 +83,10 @@ cd frontend
 npm ci
 ```
 
-Ensure `frontend/.env` points at the API:
+Ensure `frontend/.env` points at the API and optional image host:
 ```
 REACT_APP_BACKEND_URL=http://localhost:8000
+REACT_APP_AWS_S3_BASE_URL=https://amazonaws.com
 ```
 
 Start the dev server (http://localhost:3000):
@@ -114,4 +124,4 @@ On pushes to `main`, GitHub Actions:
 2. Pushes them to Docker Hub.
 3. Watchtower on the host server pulls the new images and restarts the containers.
 
-The host server must have Docker and Watchtower installed. Runtime configuration lives in `.env.docker` files referenced by `docker-compose.yml`.
+The host server must have Docker and Watchtower installed. Runtime configuration can live in `backend/.env.docker` (or `backend/.env`) and is referenced by `docker-compose.yml`; PostgreSQL runs as the `postgres` container with a health check.
