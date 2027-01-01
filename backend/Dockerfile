@@ -1,15 +1,21 @@
-FROM python:3.9-buster
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 
-COPY ./requirements.txt ./requirements.txt
+COPY requirements.txt ./
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt
 
-RUN pip3 install --upgrade pip
-
-RUN pip3 install -r requirements.txt
+RUN useradd --create-home --uid 10001 appuser
 
 COPY . .
 
-EXPOSE 8000:8000
+USER appuser
 
-CMD [ "python3", "main.py" ]
+EXPOSE 8000
+
+CMD ["uvicorn", "app.app:app", "--host", "0.0.0.0", "--port", "8000"]
