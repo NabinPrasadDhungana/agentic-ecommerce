@@ -12,3 +12,7 @@ ignore = ["B008", "RUF012", "BLE001"]
 python_version = "3.12"
 ignore_missing_imports = true
 exclude = ["alembic/"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
