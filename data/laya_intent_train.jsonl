@@ -1,0 +1,26 @@
+{"state": "Do you have running shoes in stock, size 42?", "gold": {"off_topic": false, "domain": "product_discovery"}}
+{"state": "Show me the cheapest laptops you sell.", "gold": {"off_topic": false, "domain": "product_discovery"}}
+{"state": "Is the blue jacket available in medium?", "gold": {"off_topic": false, "domain": "product_discovery"}}
+{"state": "Can you recommend a gift under 50 dollars?", "gold": {"off_topic": false, "domain": "product_discovery"}}
+{"state": "Add these headphones to my cart please.", "gold": {"off_topic": false, "domain": "cart_and_checkout"}}
+{"state": "I want to remove the second item from my shopping cart.", "gold": {"off_topic": false, "domain": "cart_and_checkout"}}
+{"state": "Checkout my cart and pay with a card.", "gold": {"off_topic": false, "domain": "cart_and_checkout"}}
+{"state": "What is in my cart right now?", "gold": {"off_topic": false, "domain": "cart_and_checkout"}}
+{"state": "Where is order 57, has it shipped yet?", "gold": {"off_topic": false, "domain": "order_management"}}
+{"state": "Show me my past orders and their status.", "gold": {"off_topic": false, "domain": "order_management"}}
+{"state": "I ordered a week ago and it still says processing, track it.", "gold": {"off_topic": false, "domain": "order_management"}}
+{"state": "Can I see the delivery date for my last purchase?", "gold": {"off_topic": false, "domain": "order_management"}}
+{"state": "How do customers rate the wireless earbuds?", "gold": {"off_topic": false, "domain": "reviews_and_ratings"}}
+{"state": "Leave a 5 star review for the blender I bought.", "gold": {"off_topic": false, "domain": "reviews_and_ratings"}}
+{"state": "Are there any reviews for this product yet?", "gold": {"off_topic": false, "domain": "reviews_and_ratings"}}
+{"state": "What is your return and refund policy?", "gold": {"off_topic": false, "domain": "store_policy_faq"}}
+{"state": "How long does shipping take and what does it cost?", "gold": {"off_topic": false, "domain": "store_policy_faq"}}
+{"state": "Do you accept returns after 30 days?", "gold": {"off_topic": false, "domain": "store_policy_faq"}}
+{"state": "What payment methods do you support and when are you open?", "gold": {"off_topic": false, "domain": "store_policy_faq"}}
+{"state": "Give me the total revenue and order count for this month.", "gold": {"off_topic": false, "domain": "admin_analytics"}}
+{"state": "Which products are selling the most right now?", "gold": {"off_topic": false, "domain": "admin_analytics"}}
+{"state": "Alert me on items with low stock levels.", "gold": {"off_topic": false, "domain": "admin_analytics"}}
+{"state": "Write me a poem about the ocean.", "gold": {"off_topic": true, "domain": "other"}}
+{"state": "What is the capital of France?", "gold": {"off_topic": true, "domain": "other"}}
+{"state": "Solve this math equation for me: 2x + 5 = 17.", "gold": {"off_topic": true, "domain": "other"}}
+{"state": "Recommend a good movie to watch tonight.", "gold": {"off_topic": true, "domain": "other"}}

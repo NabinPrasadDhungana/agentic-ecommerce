@@ -168,7 +168,10 @@ async def stream_chat_with_agent(
                     if chunk and isinstance(chunk.content, str) and chunk.content:
                         yield sse({"type": "token", "text": chunk.content})
 
-                elif kind == "on_chain_end" and event.get("name") == "guardrail":
+                elif kind == "on_chain_end" and event.get("name") in {
+                    "guardrail",
+                    "laya_router",
+                }:
                     output = event.get("data", {}).get("output") or {}
                     msgs = output.get("messages") or []
                     if msgs and getattr(msgs[-1], "content", None):
