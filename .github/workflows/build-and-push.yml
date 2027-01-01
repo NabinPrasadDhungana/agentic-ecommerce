@@ -4,54 +4,66 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
+    name: Build and push ${{ matrix.context }}
+    needs: ci
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - context: backend
             dockerfile: backend/Dockerfile
-            image_name: julianlechner/ecommerce-backend
+            image_name: nabinprasad9/agentic-ecommerce-backend
           - context: frontend
             dockerfile: frontend/Dockerfile
-            image_name: julianlechner/ecommerce-frontend
+            image_name: nabinprasad9/agentic-ecommerce-frontend
           - context: nginx
             dockerfile: nginx/Dockerfile
-            image_name: julianlechner/ecommerce-nginx
+            image_name: nabinprasad9/agentic-ecommerce-nginx
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@v2
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_PASSWORD }}
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v2
-
-      - name: Cache Docker layers
-        uses: actions/cache@v3
-        with:
-          path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ matrix.context }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-${{ matrix.context }}-
-
       - name: Build and push
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v7
         with:
           context: ./${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           push: true
-          tags: ${{ matrix.image_name }}:latest
-          platforms: linux/amd64, linux/arm64
-          cache-from: type=registry,ref=${{ matrix.image_name }}:cache
-          cache-to: type=inline,mode=max
+          tags: |
+            ${{ matrix.image_name }}:latest
+            ${{ matrix.image_name }}:${{ github.sha }}
+          platforms: linux/amd64,linux/arm64
+          build-args: ${{ matrix.context == 'frontend' && format('REACT_APP_BACKEND_URL={0}', vars.REACT_APP_BACKEND_URL || 'http://localhost/api') || '' }}
+          cache-from: type=gha,scope=${{ matrix.context }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.context }}
 
-      - name: Verify the images
-        run: docker images
+      - name: Inspect published image
+        run: docker buildx imagetools inspect ${{ matrix.image_name }}:${{ github.sha }}
