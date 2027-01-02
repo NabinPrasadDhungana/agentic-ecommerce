@@ -28,7 +28,7 @@ An e-commerce application with an integrated **AI shopping assistant**. Customer
 - **Agent graph**: A guardrail node first classifies the prompt, unrelated input is refused; otherwise an agent node loops over tools (products, cart, orders, policies) until it can answer, with answers grounded in retrieved tool output.
 - **Policy RAG**: `backend/app/agent/knowledge/store_policies.md` is split into sections, embedded via OpenRouter, and retrieved by cosine similarity, falling back to BM25 if the embedding API is unavailable.
 - **Database**: PostgreSQL stores products, users, carts, and orders. Schema is created by `seed.py`/`create_all`, with Alembic migrations available under `backend/alembic/`.
-- **Deployment**: GitHub Actions builds Docker images for frontend, backend, and Nginx on pushes to `main`, pushes them to Docker Hub, and Watchtower on the host pulls updates and restarts containers.
+- **Deployment**: GitHub Actions runs CI on pushes to `main` and can manually build Docker images for the frontend, backend, and Nginx, push them to Docker Hub, and let Watchtower on a self-hosted host pull updates and restart containers.
 
 ## Getting Started
 
@@ -139,9 +139,9 @@ The MCP endpoint uses the MCP Streamable HTTP transport at `/mcp` (locally `http
 ## Deployment
 
 ### Self-Hosted Docker Compose
-On pushes to `main`, GitHub Actions:
-1. Builds the Docker images for the frontend, backend, and Nginx.
-2. Pushes them to Docker Hub.
+To publish images for the self-hosted stack, manually run the **Build and Push Docker Images** workflow in GitHub Actions:
+1. The workflow runs CI and builds the Docker images for the frontend, backend, and Nginx.
+2. It pushes them to Docker Hub.
 3. Watchtower on the host server pulls the new images and restarts the containers.
 
 The host server must have Docker and Watchtower installed. Runtime configuration can live in `backend/.env.docker` (or `backend/.env`) and is referenced by `docker-compose.yml`; PostgreSQL runs as the `postgres` container with a health check. Set a production `SECRET_KEY`, `CORS_ORIGINS` to the public frontend origin, and `MCP_ALLOWED_HOSTS` to the public API hostname.
