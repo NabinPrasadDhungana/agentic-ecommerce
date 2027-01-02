@@ -161,4 +161,6 @@ The frontend and backend can be deployed separately without Nginx, pgAdmin, or W
    - optionally `ENABLE_LAYA_ROUTER=false` on low-memory or cold-start-limited instances
 3. **Frontend:** deploy the repo root to Vercel (the root `vercel.json` builds `frontend/` and configures SPA rewrites) or deploy `frontend/` to Netlify or Cloudflare Pages with build command `npm run build`, output directory `build`, and an SPA fallback to `/index.html`. Set `REACT_APP_BACKEND_URL` to the public backend URL and `REACT_APP_AWS_S3_BASE_URL` if images use the S3 base path.
 
+For Render free web services, set the GitHub Actions repository variable `RENDER_BACKEND_URL` to the backend base URL (for example `https://<backend-hostname>`). The `Keep Render Backend Awake` workflow pings `/health` every 5 minutes to prevent the service from spinning down after 15 minutes of inactivity. Scheduled workflows run only from the default branch, and an always-awake free service consumes most of Render's 750 monthly free instance hours.
+
 The MCP endpoint is available directly on the hosted backend at `/mcp` (for example `https://<backend-hostname>/mcp`).
