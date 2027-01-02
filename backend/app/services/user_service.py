@@ -15,7 +15,19 @@ from app.models.sqlalchemy import User
 from app.schemas.user_schemas import LoginRequest, UserCreate, UserResponse
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-SECRET_KEY = "your_secret_key"
+
+
+def _get_secret_key() -> str:
+    secret_key = os.getenv("SECRET_KEY", "").strip()
+    if not secret_key:
+        raise RuntimeError(
+            "SECRET_KEY environment variable is required. "
+            "Set it in backend/.env or the deployment environment."
+        )
+    return secret_key
+
+
+SECRET_KEY = _get_secret_key()
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")

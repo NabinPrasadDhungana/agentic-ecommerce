@@ -64,6 +64,8 @@ cp backend/.env.example backend/.env
 | `POSTGRES_HOST` | Database host (e.g. `localhost`; Compose overrides to `postgres`) |
 | `POSTGRES_PORT` | Database port (defaults to `5432`; Compose overrides to `5432`) |
 | `POSTGRES_DB` | Database name |
+| `SECRET_KEY` | Required secret used to sign and verify JWTs; use a long random value |
+| `CORS_ORIGINS` | Comma-separated frontend origins allowed to call the API (defaults to localhost origins) |
 | `LLM_API_KEY` | OpenRouter API key for the agent |
 | `LLM_BASE_URL` | LLM gateway base URL (e.g. `https://openrouter.ai/api/v1`) |
 | `LLM_MODEL` | Chat model for the agent |
@@ -130,9 +132,26 @@ pre-commit run --all-files
 The MCP endpoint uses the MCP Streamable HTTP transport at `/mcp` (locally `http://localhost:8000/mcp`; through Nginx `http://localhost/api/mcp`). Every tool call must include the JWT returned by `POST /token` as `Authorization: Bearer <token>`. The server resolves the user and role from the token, exposes customer tools only to customer accounts and admin analytics tools only to admin accounts, and leaves `checkout_cart` unregistered unless `MCP_ENABLE_CHECKOUT=true`.
 
 ## Deployment
+
+### Self-Hosted Docker Compose
 On pushes to `main`, GitHub Actions:
 1. Builds the Docker images for the frontend, backend, and Nginx.
 2. Pushes them to Docker Hub.
 3. Watchtower on the host server pulls the new images and restarts the containers.
 
-The host server must have Docker and Watchtower installed. Runtime configuration can live in `backend/.env.docker` (or `backend/.env`) and is referenced by `docker-compose.yml`; PostgreSQL runs as the `postgres` container with a health check.
+The host server must have Docker and Watchtower installed. Runtime configuration can live in `backend/.env.docker` (or `backend/.env`) and is referenced by `docker-compose.yml`; PostgreSQL runs as the `postgres` container with a health check. Set a production `SECRET_KEY`, `CORS_ORIGINS` to the public frontend origin, and `MCP_ALLOWED_HOSTS` to the public API hostname.
+
+### Free / Managed Hosting
+The frontend and backend can be deployed separately without Nginx, pgAdmin, or Watchtower:
+
+1. **Database:** create a managed PostgreSQL database (for example Neon, Supabase, or Render PostgreSQL), set `POSTGRES_*` on the backend, and run `env/bin/python seed.py` once against it.
+2. **Backend:** deploy the repository's `backend/` directory as a Docker web service (for example Render or Railway). Set:
+   - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`
+   - `SECRET_KEY` (long random value), `CORS_ORIGINS=https://<frontend-domain>`
+   - `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `EMBEDDING_MODEL`, `ADMIN_EMAILS`
+   - `MCP_ALLOWED_HOSTS=<backend-hostname>` (and `MCP_ALLOWED_ORIGINS` only for browser-based MCP clients)
+   - `MCP_ENABLE_CHECKOUT=false` unless the customer checkout MCP tool is intentionally enabled
+   - optionally `ENABLE_LAYA_ROUTER=false` on low-memory or cold-start-limited instances
+3. **Frontend:** deploy the repo root to Vercel (the root `vercel.json` builds `frontend/` and configures SPA rewrites) or deploy `frontend/` to Netlify or Cloudflare Pages with build command `npm run build`, output directory `build`, and an SPA fallback to `/index.html`. Set `REACT_APP_BACKEND_URL` to the public backend URL and `REACT_APP_AWS_S3_BASE_URL` if images use the S3 base path.
+
+The MCP endpoint is available directly on the hosted backend at `/mcp` (for example `https://<backend-hostname>/mcp`).
