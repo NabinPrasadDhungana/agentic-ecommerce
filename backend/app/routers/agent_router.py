@@ -1,18 +1,14 @@
 import json
-import os
 import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import StreamingResponse
-from jose import JWTError, jwt
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
 from app.agent.graph import agent_graph
-from app.db import get_db_session
-from app.models.sqlalchemy import User
-from app.services.user_service import ALGORITHM, SECRET_KEY
+from app.services.user_service import is_admin_user, resolve_authenticated_user
 
 agent_router = APIRouter(prefix="/agent", tags=["AI Agent"])
 
@@ -46,45 +42,11 @@ class ChatResponse(BaseModel):
     thread_id: str
 
 
-def _resolve_authenticated_user(authorization: str | None) -> User | None:
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization.split(" ", 1)[1].strip()
-    if not token:
-        return None
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_uuid = payload.get("sub")
-        if not user_uuid:
-            return None
-    except JWTError:
-        return None
-
-    db = get_db_session()
-    try:
-        return db.query(User).filter(User.uuid == uuid.UUID(str(user_uuid))).first()
-    except Exception:
-        return None
-    finally:
-        db.close()
-
-
-def _is_admin_user(user: User | None) -> bool:
-    if not user:
-        return False
-    raw_admins = os.getenv("ADMIN_EMAILS", "")
-    admin_emails = {e.strip().lower() for e in raw_admins.split(",") if e.strip()}
-
-    if admin_emails:
-        return user.email.lower() in admin_emails
-    return "admin" in user.email.lower()
-
-
 def _authorize_request(request: ChatRequest, authorization: str | None):
-    user = _resolve_authenticated_user(authorization)
+    user = resolve_authenticated_user(authorization)
     effective_role: Literal["customer", "admin"] = "customer"
     if request.role == "admin":
-        if not _is_admin_user(user):
+        if not is_admin_user(user):
             raise HTTPException(
                 status_code=403,
                 detail="Admin mode requires logging in with an authorized admin account.",
