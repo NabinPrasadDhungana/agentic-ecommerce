@@ -81,5 +81,3 @@ export interface IUser {
   email: string;
   is_active?: boolean; // Optional
 }
-
-export default {};

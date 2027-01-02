@@ -81,7 +81,10 @@ export default function ProductPage() {
           <>
             <aside className="w-full max-w-[600px] h-[600px]">
               <figure>
-                <img src={resolveImageUrl(productInfo.image_url)}></img>
+                <img
+                  src={resolveImageUrl(productInfo.image_url)}
+                  alt={productInfo.product_name}
+                />
               </figure>
             </aside>
             <section
