@@ -1,19 +1,28 @@
 import os
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
+from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BASE_DIR / ".env")
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 section = config.config_ini_section
-config.set_section_option(section, "POSTGRES_USER", os.environ.get("POSTGRES_USER"))
+for key in ("POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST"):
+    value = os.environ.get(key)
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {key}")
+    config.set_section_option(section, key, value)
 config.set_section_option(
-    section, "POSTGRES_PASSWORD", os.environ.get("POSTGRES_PASSWORD")
+    section,
+    "POSTGRES_PORT",
+    os.environ.get("POSTGRES_PORT") or "5432",
 )
-config.set_section_option(section, "POSTGRES_DB", os.environ.get("POSTGRES_DB"))
-config.set_section_option(section, "POSTGRES_HOST", os.environ.get("POSTGRES_HOST"))
 
 
 # Interpret the config file for Python logging.
