@@ -125,6 +125,9 @@ async def stream_chat_with_agent(
                     label = TOOL_STATUS_LABELS.get(tool_name, f"Running {tool_name}...")
                     yield sse({"type": "status", "text": label})
 
+                elif kind == "on_tool_end":
+                    yield sse({"type": "status", "text": "Reviewing results..."})
+
                 elif kind == "on_chat_model_stream":
                     chunk = event.get("data", {}).get("chunk")
                     if chunk and isinstance(chunk.content, str) and chunk.content:

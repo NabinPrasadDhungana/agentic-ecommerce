@@ -22,6 +22,10 @@ const ADMIN_PROMPTS = [
   "Check low stock alerts",
 ];
 
+function formatStatusLabel(statusText: string): string {
+  return statusText.replace(/(?:\.{2,}|…)+\s*$/, "").trim() || "Thinking";
+}
+
 function FormattedMessage({
   text,
   onNavigateProduct,
@@ -193,9 +197,12 @@ export default function AgentChatWidget() {
         onMeta: (meta) => {
           setThreadId(meta.thread_id);
         },
-                onStatus: (status) => {
-          setStatusText(status);
-          if (hasCreatedAgentBubble) needsParagraphBreak = true;
+        onStatus: (status) => {
+          if (hasCreatedAgentBubble) {
+            needsParagraphBreak = true;
+          } else {
+            setStatusText(status);
+          }
         },
         onToken: (token) => {
           setStatusText(null);
@@ -383,20 +390,26 @@ export default function AgentChatWidget() {
                 )}
               </div>
             ))}
-            {statusText && (
+            {loading && statusText && (
               <div
-                style={{
-                  alignSelf: "flex-start",
-                  padding: "7px 12px",
-                  borderRadius: 999,
-                  fontSize: 12,
-                  fontWeight: 500,
-                  color: "#4b5563",
-                  backgroundColor: "#eef2ff",
-                  border: "1px solid #c7d2fe",
-                }}
+                className="agent-status-bubble"
+                role="status"
+                aria-live="polite"
               >
-                {statusText}
+                <div className="agent-status-row">
+                  <span className="agent-status-avatar" aria-hidden="true">
+                    AI
+                  </span>
+                  <span key={statusText} className="agent-status-label">
+                    {formatStatusLabel(statusText)}
+                  </span>
+                  <span className="agent-status-dots" aria-hidden="true">
+                    <span className="agent-status-dot" />
+                    <span className="agent-status-dot" />
+                    <span className="agent-status-dot" />
+                  </span>
+                </div>
+                <div className="agent-status-shimmer" aria-hidden="true" />
               </div>
             )}
             <div ref={bottomRef} />
