@@ -49,8 +49,12 @@ The frontend Docker build reads `frontend/.env`, while the backend and PostgreSQ
 ```bash
 cd backend
 python -m venv env
-env/bin/pip install -r requirements.txt
+env/bin/pip install -r requirements/dev.txt
+# Optional: install the Laya intent router (adds PyTorch/Transformers)
+# env/bin/pip install -r requirements/laya.txt
 ```
+
+`requirements/base.txt` contains shared runtime dependencies, `requirements/prod.txt` adds production runtime dependencies, `requirements/dev.txt` adds test/lint tooling, and `requirements/laya.txt` adds the optional Laya router. The backend Docker image installs `requirements/prod.txt`. Without the optional Laya dependency, the app logs a warning and falls back to pass-through routing unless `ENABLE_LAYA_ROUTER=false` is set explicitly.
 
 Create `backend/.env` from `backend/.env.example`:
 ```bash
@@ -64,6 +68,7 @@ cp backend/.env.example backend/.env
 | `POSTGRES_HOST` | Database host (e.g. `localhost`; Compose overrides to `postgres`) |
 | `POSTGRES_PORT` | Database port (defaults to `5432`; Compose overrides to `5432`) |
 | `POSTGRES_DB` | Database name |
+| `POSTGRES_SSLMODE` | Optional PostgreSQL SSL mode (e.g. `require` for Neon/Supabase) |
 | `SECRET_KEY` | Required secret used to sign and verify JWTs; use a long random value |
 | `CORS_ORIGINS` | Comma-separated frontend origins allowed to call the API (defaults to localhost origins) |
 | `LLM_API_KEY` | OpenRouter API key for the agent |
@@ -141,12 +146,14 @@ On pushes to `main`, GitHub Actions:
 
 The host server must have Docker and Watchtower installed. Runtime configuration can live in `backend/.env.docker` (or `backend/.env`) and is referenced by `docker-compose.yml`; PostgreSQL runs as the `postgres` container with a health check. Set a production `SECRET_KEY`, `CORS_ORIGINS` to the public frontend origin, and `MCP_ALLOWED_HOSTS` to the public API hostname.
 
+The default backend image excludes the heavy Laya router dependencies. To build it with Laya enabled, run `docker compose build --build-arg INSTALL_LAYA=true backend` before starting the stack.
+
 ### Free / Managed Hosting
 The frontend and backend can be deployed separately without Nginx, pgAdmin, or Watchtower:
 
 1. **Database:** create a managed PostgreSQL database (for example Neon, Supabase, or Render PostgreSQL), set `POSTGRES_*` on the backend, and run `env/bin/python seed.py` once against it.
 2. **Backend:** deploy the repository's `backend/` directory as a Docker web service (for example Render or Railway). Set:
-   - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`
+   - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, and `POSTGRES_SSLMODE=require` when the provider requires SSL
    - `SECRET_KEY` (long random value), `CORS_ORIGINS=https://<frontend-domain>`
    - `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `EMBEDDING_MODEL`, `ADMIN_EMAILS`
    - `MCP_ALLOWED_HOSTS=<backend-hostname>` (and `MCP_ALLOWED_ORIGINS` only for browser-based MCP clients)

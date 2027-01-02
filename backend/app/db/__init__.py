@@ -6,6 +6,8 @@ from sqlalchemy.orm import sessionmaker
 from app.config import DATABASE as db_info
 
 DATABASE_URL = f"postgresql://{db_info['username']}:{db_info['password']}@{db_info['host']}:{db_info['port']}/{db_info['database']}"
+if db_info.get("sslmode"):
+    DATABASE_URL += f"?sslmode={db_info['sslmode']}"
 
 Base = declarative_base()
 

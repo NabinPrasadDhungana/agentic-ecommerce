@@ -14,4 +14,5 @@ DATABASE = {
         "POSTGRES_PORT", "5432"
     ),  # Fallback to 5432 if not provided in the env file
     "database": os.getenv("POSTGRES_DB"),
+    "sslmode": os.getenv("POSTGRES_SSLMODE"),
 }

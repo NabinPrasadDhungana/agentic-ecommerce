@@ -1,0 +1,2 @@
+-r base.txt
+laya==0.6.0
