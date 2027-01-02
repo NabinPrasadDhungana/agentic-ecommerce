@@ -6,6 +6,7 @@ from fastapi_pagination import add_pagination
 
 from app.agent.router_model import laya_router
 from app.db import create_tables
+from app.mcp_server import mcp_http_app, mcp_server
 from app.routers.agent_router import agent_router
 from app.routers.auth_router import router as auth_router
 from app.routers.cart_router import cart_router
@@ -26,8 +27,11 @@ Capabilities:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     laya_router.load()
-    yield
-    laya_router.release()
+    try:
+        async with mcp_server.session_manager.run():
+            yield
+    finally:
+        laya_router.release()
 
 
 app = FastAPI(
@@ -67,3 +71,6 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+app.mount("/", mcp_http_app, name="mcp")

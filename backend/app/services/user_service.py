@@ -1,4 +1,6 @@
+import os
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,6 +21,42 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 db: Session = get_db_session()
+
+
+def resolve_authenticated_user(authorization: str | None) -> User | None:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_uuid = payload.get("sub")
+        if not user_uuid:
+            return None
+    except JWTError:
+        return None
+
+    session = get_db_session()
+    try:
+        return (
+            session.query(User).filter(User.uuid == uuid.UUID(str(user_uuid))).first()
+        )
+    except Exception:
+        return None
+    finally:
+        session.close()
+
+
+def is_admin_user(user: User | None) -> bool:
+    if not user:
+        return False
+    raw_admins = os.getenv("ADMIN_EMAILS", "")
+    admin_emails = {e.strip().lower() for e in raw_admins.split(",") if e.strip()}
+
+    if admin_emails:
+        return user.email.lower() in admin_emails
+    return "admin" in user.email.lower()
 
 
 class UserServices:

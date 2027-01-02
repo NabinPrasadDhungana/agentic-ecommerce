@@ -20,10 +20,11 @@ An e-commerce application with an integrated **AI shopping assistant**. Customer
 - **Order History**: A dedicated page listing every order newest-first, with product thumbnails, quantities, and totals, item prices are **frozen at purchase time** and never drift when catalog prices change.
 - **AI Shopping Assistant (customer mode)**: A chat widget backed by a LangGraph agent with tools for product search, product details, cart view/add/remove, checkout, order history, and **store-policy Q&A** (RAG over `store_policies.md` using embeddings with a BM25 fallback). Product links in replies navigate the storefront, responses stream live, and an off-topic **guardrail node** refuses non-shopping prompts.
 - **AI Store Analytics (admin mode)**: Users listed in `ADMIN_EMAILS` get admin tools in the same widget, sales summary, top-selling products, and low-stock alerts.
+- **MCP Server**: Authenticated Streamable HTTP MCP endpoint exposing the same product, cart, order, policy, and admin tools to MCP clients.
 
 ## Architecture Overview
 - **Frontend**: React SPA talking to the backend API over HTTP; the agent chat widget supports both plain and streaming responses.
-- **Backend**: FastAPI serving REST endpoints for products, cart, checkout, orders, auth, and the agent (`/agent/chat`, `/agent/chat/stream`).
+- **Backend**: FastAPI serving REST endpoints for products, cart, checkout, orders, auth, the agent (`/agent/chat`, `/agent/chat/stream`), and the MCP server (`/mcp`, or `/api/mcp` through Nginx).
 - **Agent graph**: A guardrail node first classifies the prompt, unrelated input is refused; otherwise an agent node loops over tools (products, cart, orders, policies) until it can answer, with answers grounded in retrieved tool output.
 - **Policy RAG**: `backend/app/agent/knowledge/store_policies.md` is split into sections, embedded via OpenRouter, and retrieved by cosine similarity, falling back to BM25 if the embedding API is unavailable.
 - **Database**: PostgreSQL stores products, users, carts, and orders. Schema is created by `seed.py`/`create_all`, with Alembic migrations available under `backend/alembic/`.
@@ -37,7 +38,7 @@ An e-commerce application with an integrated **AI shopping assistant**. Customer
 - PostgreSQL running locally, or Docker Compose (which runs PostgreSQL in a container)
 
 ### Docker Compose
-Configure the existing `frontend/.env` with the frontend build-time variables (`REACT_APP_BACKEND_URL`, `REACT_APP_AWS_S3_BASE_URL`), and `backend/.env` (or `backend/.env.docker`) with the database and LLM variables listed under [Backend](#backend). Then start the stack:
+Configure the existing `frontend/.env` with the frontend build-time variables (`REACT_APP_BACKEND_URL`, `REACT_APP_AWS_S3_BASE_URL`), and `backend/.env` (or `backend/.env.docker`, starting from `backend/.env.example`) with the database and LLM variables listed under [Backend](#backend). Then start the stack:
 ```bash
 docker compose up -d --build
 ```
@@ -51,7 +52,10 @@ python -m venv env
 env/bin/pip install -r requirements.txt
 ```
 
-Create `backend/.env`:
+Create `backend/.env` from `backend/.env.example`:
+```bash
+cp backend/.env.example backend/.env
+```
 
 | Variable | Purpose |
 |---|---|
@@ -65,6 +69,9 @@ Create `backend/.env`:
 | `LLM_MODEL` | Chat model for the agent |
 | `EMBEDDING_MODEL` | Embedding model for policy RAG |
 | `ADMIN_EMAILS` | Comma-separated emails that get admin agent tools |
+| `MCP_ENABLE_CHECKOUT` | Set to `true` to expose the customer `checkout_cart` MCP tool (disabled by default) |
+| `MCP_ALLOWED_HOSTS` | Optional comma-separated allowed Host headers for MCP DNS-rebinding protection |
+| `MCP_ALLOWED_ORIGINS` | Optional comma-separated allowed Origin headers for MCP DNS-rebinding protection |
 
 Seed demo data (optional, products, users, reviews, carts):
 ```bash
@@ -117,6 +124,10 @@ pre-commit run --all-files
 | GET | `/orders` | Order history, newest first |
 | POST | `/agent/chat` | Chat with the AI agent |
 | POST | `/agent/chat/stream` | Streaming agent responses |
+| POST/GET/DELETE | `/mcp` | Authenticated MCP Streamable HTTP endpoint (Bearer JWT; `/api/mcp` through Nginx) |
+
+### MCP Server
+The MCP endpoint uses the MCP Streamable HTTP transport at `/mcp` (locally `http://localhost:8000/mcp`; through Nginx `http://localhost/api/mcp`). Every tool call must include the JWT returned by `POST /token` as `Authorization: Bearer <token>`. The server resolves the user and role from the token, exposes customer tools only to customer accounts and admin analytics tools only to admin accounts, and leaves `checkout_cart` unregistered unless `MCP_ENABLE_CHECKOUT=true`.
 
 ## Deployment
 On pushes to `main`, GitHub Actions:
